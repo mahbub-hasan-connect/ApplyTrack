@@ -76,7 +76,7 @@ export const TextBlock = ({ children }: { children: ReactNode }) => (
 
 export const Loading = () => (
   <Box role="status" aria-label="Loading" sx={{ display: 'grid', placeItems: 'center', py: 12 }}>
-    <CircularProgress size={28} />
+    <CircularProgress aria-label="Loading" size={28} />
   </Box>
 )
 

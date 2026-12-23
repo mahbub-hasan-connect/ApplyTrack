@@ -14,7 +14,7 @@ export function MoveToMenu({ item, onMove, ...button }: { item: Movable; onMove:
     <>
       <Button
         color="inherit"
-        aria-label={`Move ${item.company} to another status`}
+        aria-label={`Move to another status: ${item.company}`}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         onClick={(e) => setAnchor(e.currentTarget)}

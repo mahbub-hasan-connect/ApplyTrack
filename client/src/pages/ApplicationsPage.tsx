@@ -74,7 +74,7 @@ export function ApplicationsPage() {
       options={options}
       value={params.get(name) ?? ''}
       onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change({ [name]: e.target.value })}
-      sx={{ width: { xs: '100%', md: 'auto' }, maxWidth: { md: 136 } }}
+      sx={{ width: { xs: '100%', md: 'auto' }, maxWidth: { md: 156 } }}
     />
   )
 
@@ -169,7 +169,6 @@ function ExportMenu({ query, rows }: { query: URLSearchParams; rows: number }) {
         aria-expanded={anchor !== null}
         endIcon={<Icon name="down" size={16} />}
         onClick={(e) => setAnchor(e.currentTarget)}
-        sx={{ ml: { md: 'auto' } }}
       >
         Export
       </Button>
@@ -205,7 +204,7 @@ function SearchField({ value, onSearch }: { value: string; onSearch: (text: stri
       value={text}
       onChange={(e) => setText(e.target.value)}
       slotProps={{ htmlInput: { 'aria-label': 'Search company, role, location or notes', maxLength: 200 } }}
-      sx={{ gridColumn: '1 / -1', width: { xs: '100%', md: 180 } }}
+      sx={{ gridColumn: '1 / -1', width: { xs: '100%', md: 'auto' }, flex: { md: '1 1 120px' } }}
     />
   )
 }

@@ -84,7 +84,7 @@ function Comparison({ offers }: { offers: Offer[] }) {
 
 const OnlyOffer = ({ offer }: { offer: Offer }) => (
   <Typography sx={{ mb: 1 }}>
-    <Link component={RouterLink} to={`/applications/${offer.applicationId}`}>
+    <Link component={RouterLink} to={`/applications/${offer.applicationId}`} underline="always">
       {offer.company}
     </Link>
     : {formatMoney(offer.yearlyTotal, offer.currency)} a year
