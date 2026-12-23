@@ -61,6 +61,7 @@ public static class DependencyInjection
 
         services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
         services.AddScoped<ICvVersionRepository, CvVersionRepository>();
+        services.AddScoped<IStarStoryRepository, StarStoryRepository>();
 
         return services;
     }

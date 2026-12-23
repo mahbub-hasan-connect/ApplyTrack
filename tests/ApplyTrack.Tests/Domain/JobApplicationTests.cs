@@ -42,8 +42,8 @@ public sealed class JobApplicationTests
 
     [Theory]
     [InlineData(Assessment)]
-    [InlineData(Interview)]
-    [InlineData(Offer)]
+    [InlineData(ApplicationStatus.Interview)]
+    [InlineData(ApplicationStatus.Offer)]
     [InlineData(Rejected)]
     public void New_application_can_start_in_a_later_status(ApplicationStatus status)
     {
@@ -65,8 +65,8 @@ public sealed class JobApplicationTests
         Assert.Equal("Apply date is required.", Error(() => Create(ApplicationStatus.Applied, null)));
         Assert.Equal("A saved application has no apply date yet.", Error(() => Create(ApplicationStatus.Saved, Dec(1))));
         Assert.Equal("Apply date cannot be in the future.", Error(() => Create(ApplicationStatus.Applied, Dec(24))));
-        Assert.Equal("Status date cannot be in the future.", Error(() => Create(Interview, Dec(1), Dec(24))));
-        Assert.Equal("The apply date cannot be after the status date.", Error(() => Create(Interview, Dec(10), Dec(9))));
+        Assert.Equal("Status date cannot be in the future.", Error(() => Create(ApplicationStatus.Interview, Dec(1), Dec(24))));
+        Assert.Equal("The apply date cannot be after the status date.", Error(() => Create(ApplicationStatus.Interview, Dec(10), Dec(9))));
     }
 
     // ---- Changing the status ---------------------------------------------------
@@ -132,11 +132,11 @@ public sealed class JobApplicationTests
     public void Jumping_from_saved_to_interview_can_have_an_earlier_apply_date()
     {
         var application = Saved();
-        Move(application, Interview, day: 20, appliedDay: 12);
+        Move(application, ApplicationStatus.Interview, day: 20, appliedDay: 12);
 
         Assert.Equal(Dec(12), application.AppliedOn);
         Assert.Equal(Dec(20), application.Timeline[^1].OccurredOn);
-        Assert.Equal("The apply date cannot be after the status date.", Error(() => Move(Saved(), Interview, day: 12, appliedDay: 20)));
+        Assert.Equal("The apply date cannot be after the status date.", Error(() => Move(Saved(), ApplicationStatus.Interview, day: 12, appliedDay: 20)));
     }
 
     [Fact]
@@ -144,15 +144,15 @@ public sealed class JobApplicationTests
     {
         var application = Applied(10);
 
-        Assert.Equal("Status date cannot be in the future.", Error(() => Move(application, Interview, day: 24)));
-        Assert.Equal("The date cannot be before the last status change (10 Dec 2026).", Error(() => Move(application, Interview, day: 9)));
-        Move(application, Interview, day: 10);
+        Assert.Equal("Status date cannot be in the future.", Error(() => Move(application, ApplicationStatus.Interview, day: 24)));
+        Assert.Equal("The date cannot be before the last status change (10 Dec 2026).", Error(() => Move(application, ApplicationStatus.Interview, day: 9)));
+        Move(application, ApplicationStatus.Interview, day: 10);
         Assert.Equal([1, 2], application.Timeline.Select(c => c.Sequence));
     }
 
     [Fact]
     public void Apply_date_is_refused_when_the_application_was_already_sent() =>
-        Assert.Contains("editing the application", Error(() => Move(Applied(10), Interview, appliedDay: 11)));
+        Assert.Contains("editing the application", Error(() => Move(Applied(10), ApplicationStatus.Interview, appliedDay: 11)));
 
     [Fact]
     public void Closed_application_can_be_reopened_and_keeps_its_apply_date()
@@ -161,7 +161,7 @@ public sealed class JobApplicationTests
         Move(application, Rejected);
         Assert.True(application.IsClosed);
 
-        Move(application, Interview);
+        Move(application, ApplicationStatus.Interview);
         Assert.False(application.IsClosed);
         Assert.Equal(Dec(1), application.AppliedOn);
     }
@@ -172,7 +172,7 @@ public sealed class JobApplicationTests
     public void Undo_goes_back_one_step()
     {
         var application = Applied(1);
-        Move(application, Interview);
+        Move(application, ApplicationStatus.Interview);
         Undo(application);
 
         Assert.Equal(ApplicationStatus.Applied, application.Status);
@@ -184,7 +184,7 @@ public sealed class JobApplicationTests
     public void Undo_to_saved_clears_the_apply_date()
     {
         var application = Saved();
-        Move(application, Interview, appliedDay: 12);
+        Move(application, ApplicationStatus.Interview, appliedDay: 12);
         Undo(application);
 
         Assert.Equal(ApplicationStatus.Saved, application.Status);
@@ -198,7 +198,7 @@ public sealed class JobApplicationTests
         Assert.Equal("The first status cannot be undone.", Error(() => Undo(application)));
 
         var first = application.Timeline[0].Id;
-        Move(application, Interview);
+        Move(application, ApplicationStatus.Interview);
         Assert.Equal("Only the latest status change can be undone.", Error(() => application.UndoLastChange(first)));
     }
 
@@ -208,7 +208,7 @@ public sealed class JobApplicationTests
     public void Editing_the_apply_date_moves_the_applied_row_between_its_neighbours()
     {
         var application = Applied(5);
-        Move(application, Interview, day: 10);
+        Move(application, ApplicationStatus.Interview, day: 10);
 
         application.Update(Details, Dec(8), Today);
         Assert.Equal((Dec(8), Dec(8)), (application.AppliedOn!.Value, application.Timeline[0].OccurredOn));
@@ -234,7 +234,7 @@ public sealed class JobApplicationTests
     public void Without_an_applied_row_the_apply_date_only_has_to_come_before_the_first_answer()
     {
         var application = Saved();
-        Move(application, Interview, day: 20, appliedDay: 12);
+        Move(application, ApplicationStatus.Interview, day: 20, appliedDay: 12);
 
         application.Update(Details, Dec(1), Today);
         Assert.Equal(Dec(1), application.AppliedOn);

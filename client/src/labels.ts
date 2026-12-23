@@ -1,4 +1,4 @@
-import type { ApplicationStatus, JobSource, JobType, WorkModel } from './api/types'
+import type { ApplicationStatus, InterviewMode, InterviewRound, JobSource, JobType, WorkModel } from './api/types'
 
 // What each API value is called on screen. The order here is the order in menus and lists.
 
@@ -23,6 +23,17 @@ export const JOB_TYPE_LABELS: Record<JobType, string> = {
 }
 
 export const WORK_MODEL_LABELS: Record<WorkModel, string> = { Remote: 'Remote', Hybrid: 'Hybrid', Onsite: 'Onsite' }
+
+export const ROUND_LABELS: Record<InterviewRound, string> = {
+  HrScreen: 'HR screen',
+  Technical: 'Technical',
+  SystemDesign: 'System design',
+  HiringManager: 'Hiring manager',
+  Final: 'Final',
+  Other: 'Other',
+}
+
+export const MODE_LABELS: Record<InterviewMode, string> = { Online: 'Online', Phone: 'Phone', Onsite: 'Onsite' }
 
 export const CURRENCIES = ['BDT', 'USD', 'EUR', 'GBP']
 

@@ -9,9 +9,10 @@ import { boardApi } from '../api/endpoints'
 import type { ApplicationStatus, BoardCard, BoardColumn } from '../api/types'
 import { MoveToMenu } from '../components/MoveToMenu'
 import { Page } from '../components/Page'
+import { Tabs } from '../components/Tabs'
 import { EmptyState, LoadError, Loading, StatusDot } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
-import { daysBetween, formatDayMonth, plural, today } from '../format'
+import { daysBetween, formatDayMonth, formatWhen, plural, today } from '../format'
 import { SOURCE_LABELS, WORK_MODEL_LABELS, moveTargets } from '../labels'
 import { useLoad } from '../useLoad'
 
@@ -68,18 +69,8 @@ function Board({ saved, reload }: { saved: BoardColumn[]; reload: () => Promise<
 
   return (
     <>
-      <Box role="group" aria-label="Status" sx={{ display: { xs: 'flex', md: 'none' }, gap: 0.5, mx: -2.5, px: 2.5, mb: 2, overflowX: 'auto', scrollbarWidth: 'none' }}>
-        {columns.map((column) => (
-          <Button
-            key={column.status}
-            color="inherit"
-            aria-pressed={column.status === shown}
-            onClick={() => setShown(column.status)}
-            sx={{ flex: 'none', fontWeight: 400, color: column.status === shown ? 'text.primary' : 'text.secondary', bgcolor: column.status === shown ? 'raise' : 'transparent' }}
-          >
-            {column.status} {column.cards.length}
-          </Button>
-        ))}
+      <Box sx={{ display: { md: 'none' } }}>
+        <Tabs label="Status" options={columns.map((c) => [c.status, `${c.status} ${c.cards.length}`] as const)} value={shown} onChange={setShown} />
       </Box>
 
       <DndContext
@@ -203,8 +194,9 @@ function CardBox({ card, onMove }: { card: BoardCard; onMove?: ColumnProps['onMo
   )
 }
 
-/** The date that matters most now: the deadline while saved, otherwise how long ago it was sent. */
+/** The date that matters most now: the next interview, the deadline while saved, otherwise how long ago it was sent. */
 function nearestDate(card: BoardCard) {
+  if (card.nextInterviewAtUtc) return `Interview ${formatWhen(card.nextInterviewAtUtc).replace(/^T/, 't')}`
   if (card.status === 'Saved' && card.deadlineOn) return `Deadline ${formatDayMonth(card.deadlineOn)}`
   if (!card.appliedOn) return 'Not applied'
   const days = daysBetween(card.appliedOn, today())

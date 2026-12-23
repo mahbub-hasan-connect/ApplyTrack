@@ -18,6 +18,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>All CV versions of all users.</summary>
     public DbSet<CvVersion> CvVersions => Set<CvVersion>();
 
+    /// <summary>All interviews of all users.</summary>
+    public DbSet<Interview> Interviews => Set<Interview>();
+
+    /// <summary>All STAR stories of all users.</summary>
+    public DbSet<StarStory> StarStories => Set<StarStory>();
+
     /// <inheritdoc />
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

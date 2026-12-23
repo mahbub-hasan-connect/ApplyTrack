@@ -11,6 +11,7 @@ namespace ApplyTrack.Application.Features.Board;
 /// <param name="WorkModel">Remote, hybrid or onsite.</param>
 /// <param name="AppliedOn">Apply date.</param>
 /// <param name="DeadlineOn">Last day to apply.</param>
+/// <param name="NextInterviewAtUtc">Start of the next planned interview (UTC).</param>
 public sealed record BoardCard(
     Guid Id,
     string Company,
@@ -19,7 +20,8 @@ public sealed record BoardCard(
     JobSource Source,
     WorkModel? WorkModel,
     DateOnly? AppliedOn,
-    DateOnly? DeadlineOn);
+    DateOnly? DeadlineOn,
+    DateTime? NextInterviewAtUtc);
 
 /// <summary>One column of the board.</summary>
 /// <param name="Status">The status this column stands for.</param>

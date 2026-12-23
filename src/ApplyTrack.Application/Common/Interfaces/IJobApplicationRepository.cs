@@ -9,8 +9,11 @@ namespace ApplyTrack.Application.Common.Interfaces;
 /// </summary>
 public interface IJobApplicationRepository
 {
-    /// <summary>Finds one application with its timeline, or null when it does not exist or is someone else's.</summary>
+    /// <summary>Finds one application with everything under it, or null when it does not exist or is someone else's.</summary>
     Task<JobApplication?> FindAsync(Guid userId, Guid applicationId, CancellationToken cancellationToken = default);
+
+    /// <summary>Finds the application that has this interview, or null when it does not exist or is someone else's.</summary>
+    Task<JobApplication?> FindByInterviewAsync(Guid userId, Guid interviewId, CancellationToken cancellationToken = default);
 
     /// <summary>One page of the applications that match the filters, without timelines, and the total count.</summary>
     Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
@@ -18,7 +21,7 @@ public interface IJobApplicationRepository
         ApplicationListQuery query,
         CancellationToken cancellationToken = default);
 
-    /// <summary>All applications of the user with their timelines, for reading only.</summary>
+    /// <summary>All applications of the user with everything under them, for reading only.</summary>
     Task<IReadOnlyList<JobApplication>> ListAllAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Marks a new application to be inserted on the next save.</summary>

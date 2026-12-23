@@ -67,6 +67,8 @@ export interface Application extends ApplicationFields {
   updatedAtUtc: string
   /** Oldest first. */
   timeline: StatusChange[]
+  /** Latest first. */
+  interviews: Interview[]
 }
 
 export interface ApplicationListItem {
@@ -108,10 +110,47 @@ export interface BoardCard {
   workModel: WorkModel | null
   appliedOn: string | null
   deadlineOn: string | null
+  nextInterviewAtUtc: string | null
 }
 
 export interface BoardColumn {
   status: ApplicationStatus
   count: number
   cards: BoardCard[]
+}
+
+export type InterviewRound = 'HrScreen' | 'Technical' | 'SystemDesign' | 'HiringManager' | 'Final' | 'Other'
+export type InterviewMode = 'Online' | 'Phone' | 'Onsite'
+export type InterviewStatus = 'Scheduled' | 'Completed' | 'Cancelled'
+
+export interface InterviewFields {
+  round: InterviewRound
+  startsAtUtc: string
+  durationMinutes: number
+  mode: InterviewMode
+  meetingUrl: string | null
+  location: string | null
+  prepNotes: string | null
+  likelyQuestions: string | null
+}
+
+export interface Interview extends InterviewFields {
+  id: string
+  applicationId: string
+  company: string
+  role: string
+  status: InterviewStatus
+  resultNotes: string | null
+}
+
+export interface StarStoryFields {
+  title: string
+  situation: string | null
+  task: string | null
+  action: string | null
+  result: string | null
+}
+
+export interface StarStory extends StarStoryFields {
+  id: string
 }

@@ -32,6 +32,25 @@ export const formatDayMonth = (date: string) => formatDate(date).replace(/ \d+$/
 export const formatTime = (utc: string) =>
   new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hour: 'numeric', minute: '2-digit' }).format(new Date(utc)).replace(/\s/g, ' ')
 
+/** "Today", "Tomorrow", "Yesterday", "23 Dec", or with the year when it is another year. */
+export function formatDay(date: string) {
+  const days = daysBetween(today(), date)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  if (days === -1) return 'Yesterday'
+  return date.slice(0, 4) === today().slice(0, 4) ? formatDayMonth(date) : formatDate(date)
+}
+
+/** "Today, 3:30 PM" */
+export const formatWhen = (utc: string) => `${formatDay(localDate(new Date(utc)))}, ${formatTime(utc)}`
+
+/** A Bangladesh date and "HH:mm" time as a UTC moment. */
+export const toUtc = (date: string, time: string) => new Date(`${date}T${time}:00+06:00`).toISOString()
+
+/** The Bangladesh clock time of a moment as "HH:mm", for a time field. */
+export const localTime = (utc: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' }).format(new Date(utc))
+
 /** "৳25,000" */
 export const formatMoney = (amount: number, currency: string) =>
   `${SYMBOLS[currency] ?? ''}${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
@@ -47,3 +66,5 @@ export function formatSalary(min: number | null, max: number | null, currency: s
 
 /** "1 row", "2 rows" */
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+export const isPast = (utc: string) => new Date(utc) <= new Date()

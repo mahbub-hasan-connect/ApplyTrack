@@ -6,6 +6,7 @@ import { ApplicationFormPage } from './pages/ApplicationFormPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { BoardPage } from './pages/BoardPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { InterviewsPage } from './pages/InterviewsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SignInPage } from './pages/SignInPage'
 import { SignUpPage } from './pages/SignUpPage'
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/applications/new" element={<ApplicationFormPage />} />
         <Route path="/applications/:id" element={<ApplicationDetailsPage />} />
         <Route path="/applications/:id/edit" element={<ApplicationFormPage />} />
+        <Route path="/interviews" element={<InterviewsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

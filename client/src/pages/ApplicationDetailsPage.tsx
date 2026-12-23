@@ -7,6 +7,8 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { applicationsApi } from '../api/endpoints'
 import type { Application } from '../api/types'
 import { DeleteDialog } from '../components/dialogs'
+import { InterviewDialog } from '../components/InterviewDialog'
+import { InterviewItem } from '../components/InterviewItem'
 import { MoveToMenu } from '../components/MoveToMenu'
 import { Page } from '../components/Page'
 import { useToast } from '../components/Toast'
@@ -23,7 +25,7 @@ export function ApplicationDetailsPage() {
 
   return (
     <Page title={data?.company ?? 'Application'}>
-      {error ? <LoadError message={error} onRetry={reload} /> : !data ? <Loading /> : <Details application={data} onChanged={setData} />}
+      {error ? <LoadError message={error} onRetry={reload} /> : !data ? <Loading /> : <Details application={data} onChanged={setData} onReload={reload} />}
     </Page>
   )
 }
@@ -33,7 +35,7 @@ interface Props {
   onChanged: (application: Application) => void
 }
 
-function Details({ application: a, onChanged }: Props) {
+function Details({ application: a, onChanged, onReload }: Props & { onReload: () => Promise<void> }) {
   const navigate = useNavigate()
   const toast = useToast()
   const [deleting, setDeleting] = useState(false)
@@ -81,6 +83,9 @@ function Details({ application: a, onChanged }: Props) {
               ]}
             />
           </Section>
+          <Section title="Interviews">
+            <Interviews application={a} onReload={onReload} />
+          </Section>
           {a.notes && (
             <Section title="Notes">
               <TextBlock>{a.notes}</TextBlock>
@@ -122,6 +127,31 @@ function Details({ application: a, onChanged }: Props) {
           }}
         />
       )}
+    </>
+  )
+}
+
+function Interviews({ application, onReload }: { application: Application; onReload: () => Promise<void> }) {
+  const [adding, setAdding] = useState(false)
+  const active = !['Saved', 'Rejected', 'Withdrawn'].includes(application.status)
+
+  return (
+    <>
+      {application.interviews.length > 0 ? (
+        <Box sx={{ mt: -2 }}>
+          {application.interviews.map((interview) => (
+            <InterviewItem key={interview.id} interview={interview} onChanged={onReload} />
+          ))}
+        </Box>
+      ) : (
+        !active && <Typography sx={{ color: 'text.secondary' }}>You can add interviews while the application is active</Typography>
+      )}
+      {active && (
+        <Button color="inherit" onClick={() => setAdding(true)} sx={{ mt: application.interviews.length ? 0.5 : -1.5, mb: -1.5, ml: -1.5 }}>
+          Add interview
+        </Button>
+      )}
+      {adding && <InterviewDialog application={application} onClose={() => setAdding(false)} onSaved={onReload} />}
     </>
   )
 }

@@ -28,6 +28,7 @@ public sealed class JobApplication : BaseEntity
     public const int PhoneMaxLength = 30;
 
     private readonly List<StatusChange> _timeline = [];
+    private readonly List<Interview> _interviews = [];
 
     // Required by EF Core to rebuild the object from the database.
     private JobApplication()
@@ -96,6 +97,9 @@ public sealed class JobApplication : BaseEntity
 
     /// <summary>Every status change, oldest first.</summary>
     public IReadOnlyList<StatusChange> Timeline => _timeline.OrderBy(c => c.Sequence).ToList();
+
+    /// <summary>All interviews, latest first.</summary>
+    public IReadOnlyList<Interview> Interviews => _interviews.OrderByDescending(i => i.StartsAtUtc).ToList();
 
     /// <summary>True when the application is closed (Rejected or Withdrawn).</summary>
     public bool IsClosed => Status is ApplicationStatus.Rejected or ApplicationStatus.Withdrawn;
@@ -243,12 +247,33 @@ public sealed class JobApplication : BaseEntity
 
         if (last == ApplyRow)
         {
+            if (_interviews.Count > 0)
+            {
+                throw new DomainException("Delete its interviews and offer first.");
+            }
+
             AppliedOn = null;
         }
 
         Status = last.FromStatus.Value;
         _timeline.Remove(last);
     }
+
+    /// <summary>Adds an interview. The application must be sent and still open.</summary>
+    public Interview AddInterview(InterviewDetails details)
+    {
+        if (Status == ApplicationStatus.Saved || IsClosed)
+        {
+            throw new DomainException("Move the application to an active status first.");
+        }
+
+        var interview = new Interview(details);
+        _interviews.Add(interview);
+        return interview;
+    }
+
+    /// <summary>Removes an interview.</summary>
+    public void RemoveInterview(Interview interview) => _interviews.Remove(interview);
 
     private void ChangeApplyDate(DateOnly? newDate, DateOnly today)
     {

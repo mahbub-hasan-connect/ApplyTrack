@@ -10,9 +10,12 @@ namespace ApplyTrack.Infrastructure.Persistence.Repositories;
 internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApplicationRepository
 {
     public Task<JobApplication?> FindAsync(Guid userId, Guid applicationId, CancellationToken cancellationToken = default) =>
-        dbContext.JobApplications
-            .Include("_timeline")
-            .SingleOrDefaultAsync(a => a.Id == applicationId && a.UserId == userId, cancellationToken);
+        WithChildren().SingleOrDefaultAsync(a => a.Id == applicationId && a.UserId == userId, cancellationToken);
+
+    public Task<JobApplication?> FindByInterviewAsync(Guid userId, Guid interviewId, CancellationToken cancellationToken = default) =>
+        WithChildren().SingleOrDefaultAsync(
+            a => a.UserId == userId && dbContext.Interviews.Any(i => i.Id == interviewId && i.JobApplicationId == a.Id),
+            cancellationToken);
 
     public async Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
         Guid userId,
@@ -29,9 +32,8 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
     }
 
     public async Task<IReadOnlyList<JobApplication>> ListAllAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        await dbContext.JobApplications
+        await WithChildren()
             .AsNoTracking()
-            .Include("_timeline")
             .Where(a => a.UserId == userId)
             .ToListAsync(cancellationToken);
 
@@ -41,6 +43,10 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         dbContext.SaveChangesAsync(cancellationToken);
+
+    /// <summary>One query per child table. A single joined query would repeat every row of one table for every row of the other.</summary>
+    private IQueryable<JobApplication> WithChildren() =>
+        dbContext.JobApplications.Include("_timeline").Include("_interviews").AsSplitQuery();
 
     private IQueryable<JobApplication> Filter(Guid userId, ApplicationListQuery query)
     {

@@ -34,6 +34,12 @@ internal sealed class JobApplicationConfiguration : IEntityTypeConfiguration<Job
             .OnDelete(DeleteBehavior.Cascade);
         builder.Ignore(a => a.Timeline);
 
+        builder.HasMany<Interview>("_interviews")
+            .WithOne()
+            .HasForeignKey(i => i.JobApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Ignore(a => a.Interviews);
+
         // Every list is "this user's applications", by status or by apply date.
         builder.HasIndex(a => new { a.UserId, a.Status });
         builder.HasIndex(a => new { a.UserId, a.AppliedOn });

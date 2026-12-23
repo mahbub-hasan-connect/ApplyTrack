@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, download } from './client'
 import type {
   Application,
   ApplicationFields,
@@ -8,6 +8,11 @@ import type {
   ChangeStatus,
   CreateApplication,
   CvVersion,
+  Interview,
+  InterviewFields,
+  InterviewStatus,
+  StarStory,
+  StarStoryFields,
   UserAccount,
 } from './types'
 
@@ -34,6 +39,23 @@ export const applicationsApi = {
 }
 
 export const boardApi = { get: () => api<BoardColumn[]>('/board') }
+
+export const interviewsApi = {
+  list: (when: 'upcoming' | 'past') => api<Interview[]>(`/interviews?when=${when}`),
+  add: (applicationId: string, fields: InterviewFields, moveToInterview: boolean) =>
+    post<Interview>(`/applications/${applicationId}/interviews`, { ...fields, moveToInterview }),
+  update: (id: string, fields: InterviewFields) => put<Interview>(`/interviews/${id}`, fields),
+  setStatus: (id: string, status: InterviewStatus, resultNotes?: string) => post<Interview>(`/interviews/${id}/status`, { status, resultNotes }),
+  remove: (id: string) => remove(`/interviews/${id}`),
+  downloadCalendar: (id: string) => download(`/interviews/${id}/calendar`, 'interview.ics'),
+}
+
+export const starStoriesApi = {
+  list: () => api<StarStory[]>('/star-stories'),
+  add: (fields: StarStoryFields) => post<StarStory>('/star-stories', fields),
+  update: (id: string, fields: StarStoryFields) => put<StarStory>(`/star-stories/${id}`, fields),
+  remove: (id: string) => remove(`/star-stories/${id}`),
+}
 
 export const cvVersionsApi = {
   list: () => api<CvVersion[]>('/cv-versions'),

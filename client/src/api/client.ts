@@ -46,6 +46,17 @@ export async function api<T>(path: string, options?: { method?: string; body?: u
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
+/** Downloads a private file. A plain link could not send the token, and a token never belongs in an address. */
+export async function download(path: string, fileName: string) {
+  const blob = await (await send(path)).blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 async function readError(response: Response): Promise<string> {
   const fallback = response.status >= 500 ? 'Something went wrong on the server. Try again.' : `Request failed (${response.status}).`
   try {

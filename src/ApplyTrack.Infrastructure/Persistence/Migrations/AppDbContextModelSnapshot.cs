@@ -56,6 +56,68 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                     b.ToTable("CvVersions", (string)null);
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.Interview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LikelyQuestions")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MeetingUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PrepNotes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ResultNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Round")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("StartsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobApplicationId");
+
+                    b.ToTable("Interviews", (string)null);
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -159,6 +221,48 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "Status");
 
                     b.ToTable("JobApplications", (string)null);
+                });
+
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.StarStory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Situation")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Task")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("StarStories", (string)null);
                 });
 
             modelBuilder.Entity("ApplyTrack.Domain.Entities.StatusChange", b =>
@@ -346,6 +450,15 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.Interview", b =>
+                {
+                    b.HasOne("ApplyTrack.Domain.Entities.JobApplication", null)
+                        .WithMany("_interviews")
+                        .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.JobApplication", b =>
                 {
                     b.HasOne("ApplyTrack.Domain.Entities.CvVersion", null)
@@ -353,6 +466,15 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CvVersionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ApplyTrack.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.StarStory", b =>
+                {
                     b.HasOne("ApplyTrack.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -398,6 +520,8 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ApplyTrack.Domain.Entities.JobApplication", b =>
                 {
+                    b.Navigation("_interviews");
+
                     b.Navigation("_timeline");
                 });
 #pragma warning restore 612, 618
