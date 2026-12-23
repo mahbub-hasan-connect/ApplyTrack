@@ -1,0 +1,96 @@
+# ApplyTrack
+
+A private job application tracker. It keeps every job you save or apply for in one place, and shows what to do today:
+follow-ups, interviews, deadlines and offers to answer.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+## What it does
+
+- **Applications** with search, filters, sort, notes, recruiter details and the CV version you sent. A half-filled form is kept as a draft on the device.
+- **Board** with one column per status. Drag a card, use the keyboard, or use "Move to". Every move can be undone.
+- **Timeline** of every status change, with dates and notes.
+- **Interviews** with prep notes, likely questions, results and a calendar file. **STAR stories** to prepare answers.
+- **Follow-ups**, with a reminder offered after you apply. Reminders show inside the app only; it sends no email.
+- **Offers** compared side by side, with the yearly total. Different currencies are never compared.
+- **Dashboard and insights**: response, interview and offer rate, applications per week, and which source works best.
+- **Export** of the filtered list to Excel or CSV.
+- Light and dark theme, and a layout for phones.
+
+| | |
+| --- | --- |
+| ![Board](docs/screenshots/board.png) | ![Applications](docs/screenshots/applications.png) |
+| ![Details](docs/screenshots/details.png) | ![Offers](docs/screenshots/offers.png) |
+
+<img src="docs/screenshots/phone-dark.png" alt="Dashboard on a phone in the dark theme" width="280">
+
+The companies in the pictures are made up.
+
+## Built with
+
+- **Server:** .NET 10, ASP.NET Core, EF Core, SQL Server, ASP.NET Core Identity with JWT, ClosedXML
+- **Client:** React, TypeScript, Vite, MUI, dnd-kit
+- **Tests:** xUnit
+
+## How it is organised
+
+```
+src/ApplyTrack.Domain          entities and rules: status changes, dates, how the rates are calculated
+src/ApplyTrack.Application     use cases, one folder per feature
+src/ApplyTrack.Infrastructure  database, accounts, tokens, Excel
+src/ApplyTrack.Api             controllers and error responses
+client                         the website
+tests                          unit tests, and integration tests on a real SQL Server
+```
+
+Each layer only knows the ones above it in this list, except the API, which starts everything. The rules live in the
+domain, so they hold for every caller and are tested without a database.
+
+**Privacy:** every query is limited to the signed-in user. Asking for someone else's data gives 404, the same answer as
+for data that does not exist. The integration tests check this with two users.
+
+**Dates:** "today" is always the day in Bangladesh (UTC+6). Times are stored in UTC.
+
+## Run it
+
+You need the .NET 10 SDK, Node.js 24, SQL Server on this computer, and the EF tool
+(`dotnet tool install --global dotnet-ef`).
+
+Once, in PowerShell from the project folder:
+
+```powershell
+cd src\ApplyTrack.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Server=.;Database=ApplyTrackDb;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet user-secrets set "Jwt:Key" ([guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N'))
+cd ..\..
+```
+
+Then, every time:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+It updates the database, opens the API (http://localhost:5261) and the website (http://localhost:5273) in two windows,
+and opens the browser. `.\stop.ps1` stops both.
+
+To see it with example data, run `powershell -ExecutionPolicy Bypass -File .\tools\seed-demo.ps1` while the app is
+running. It asks for a password and makes a demo account.
+
+## Test it
+
+```powershell
+dotnet test
+```
+
+113 tests: 85 unit and 28 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
+the end. Set `APPLYTRACK_TEST_DB` to use another server; the database name must end in `TestDb`.
+
+For the client, in `client`: `npm run build` and `npm run lint`.
+
+## Not done yet
+
+- Installing it as an app on a phone or computer
+- Password reset by email, and changing the password
+- Email or push reminders
+- It is not deployed; it runs on your own computer
