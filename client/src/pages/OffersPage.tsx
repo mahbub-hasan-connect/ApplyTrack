@@ -97,6 +97,7 @@ function ComparisonTable({ offers }: { offers: Offer[] }) {
   const sameCurrency = offers.every((o) => o.currency === offers[0].currency)
   const highest = Math.max(...offers.map((o) => o.yearlyTotal))
   const allEqual = offers.every((o) => o.yearlyTotal === highest)
+  const isHighest = (o: Offer) => sameCurrency && !allEqual && o.yearlyTotal === highest
 
   const rows: [label: string, cell: (offer: Offer) => ReactNode][] = [
     ['Monthly salary', (o) => formatMoney(o.monthlySalary, o.currency)],
@@ -105,10 +106,10 @@ function ComparisonTable({ offers }: { offers: Offer[] }) {
       'Yearly total',
       (o) => (
         <>
-          <Box component="span" sx={{ fontWeight: 600 }}>
+          <Box component="span" sx={{ fontWeight: isHighest(o) ? 600 : 400 }}>
             {formatMoney(o.yearlyTotal, o.currency)}
           </Box>
-          {sameCurrency && !allEqual && o.yearlyTotal === highest && (
+          {isHighest(o) && (
             <Typography variant="body2" sx={{ mt: 0.25, color: 'text.secondary' }}>
               Highest
             </Typography>
