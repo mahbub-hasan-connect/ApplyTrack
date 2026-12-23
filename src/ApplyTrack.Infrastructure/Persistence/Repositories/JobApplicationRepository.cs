@@ -1,0 +1,117 @@
+using ApplyTrack.Application.Common.Interfaces;
+using ApplyTrack.Application.Features.Applications;
+using ApplyTrack.Domain.Entities;
+using ApplyTrack.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace ApplyTrack.Infrastructure.Persistence.Repositories;
+
+/// <summary>EF Core implementation of <see cref="IJobApplicationRepository"/>.</summary>
+internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApplicationRepository
+{
+    public Task<JobApplication?> FindAsync(Guid userId, Guid applicationId, CancellationToken cancellationToken = default) =>
+        dbContext.JobApplications
+            .Include("_timeline")
+            .SingleOrDefaultAsync(a => a.Id == applicationId && a.UserId == userId, cancellationToken);
+
+    public async Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
+        Guid userId,
+        ApplicationListQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var matches = Filter(userId, query);
+        var total = await matches.CountAsync(cancellationToken);
+        var items = await Sort(matches, query.Sort, query.Dir == SortDirection.Desc)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(cancellationToken);
+        return (items, total);
+    }
+
+    public void Add(JobApplication application) => dbContext.JobApplications.Add(application);
+
+    public void Remove(JobApplication application) => dbContext.JobApplications.Remove(application);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        dbContext.SaveChangesAsync(cancellationToken);
+
+    private IQueryable<JobApplication> Filter(Guid userId, ApplicationListQuery query)
+    {
+        var rows = dbContext.JobApplications.AsNoTracking().Where(a => a.UserId == userId);
+
+        if (!string.IsNullOrWhiteSpace(query.Q))
+        {
+            var text = query.Q.Trim();
+            rows = rows.Where(a =>
+                a.Company.Contains(text)
+                || a.Role.Contains(text)
+                || (a.Location != null && a.Location.Contains(text))
+                || (a.Notes != null && a.Notes.Contains(text)));
+        }
+
+        if (query.Status.Length > 0)
+        {
+            rows = rows.Where(a => query.Status.Contains(a.Status));
+        }
+
+        if (query.Source.Length > 0)
+        {
+            rows = rows.Where(a => query.Source.Contains(a.Source));
+        }
+
+        if (query.JobType.Length > 0)
+        {
+            rows = rows.Where(a => a.JobType != null && query.JobType.Contains(a.JobType.Value));
+        }
+
+        if (query.WorkModel.Length > 0)
+        {
+            rows = rows.Where(a => a.WorkModel != null && query.WorkModel.Contains(a.WorkModel.Value));
+        }
+
+        if (query.CvVersionId is { } cvVersionId)
+        {
+            rows = rows.Where(a => a.CvVersionId == cvVersionId);
+        }
+
+        return rows;
+    }
+
+    private static IQueryable<JobApplication> Sort(IQueryable<JobApplication> rows, ApplicationSort sort, bool descending)
+    {
+        var sorted = sort switch
+        {
+            // Rows without a date come last in both directions.
+            ApplicationSort.Applied => descending
+                ? rows.OrderBy(a => a.AppliedOn == null).ThenByDescending(a => a.AppliedOn)
+                : rows.OrderBy(a => a.AppliedOn == null).ThenBy(a => a.AppliedOn),
+            ApplicationSort.Deadline => descending
+                ? rows.OrderBy(a => a.DeadlineOn == null).ThenByDescending(a => a.DeadlineOn)
+                : rows.OrderBy(a => a.DeadlineOn == null).ThenBy(a => a.DeadlineOn),
+            ApplicationSort.Company => descending
+                ? rows.OrderByDescending(a => a.Company)
+                : rows.OrderBy(a => a.Company),
+            ApplicationSort.Status => SortByStatus(rows, descending),
+            _ => descending
+                ? rows.OrderByDescending(a => a.UpdatedAtUtc)
+                : rows.OrderBy(a => a.UpdatedAtUtc)
+        };
+
+        // A fixed last rule keeps pages stable when many rows have the same value.
+        return sorted.ThenByDescending(a => a.UpdatedAtUtc).ThenBy(a => a.Id);
+    }
+
+    /// <summary>The status is stored as text, so give each one its board position instead of sorting by letter.</summary>
+    private static IOrderedQueryable<JobApplication> SortByStatus(IQueryable<JobApplication> rows, bool descending)
+    {
+        System.Linq.Expressions.Expression<Func<JobApplication, int>> position = a =>
+            a.Status == ApplicationStatus.Saved ? 0
+            : a.Status == ApplicationStatus.Applied ? 1
+            : a.Status == ApplicationStatus.Assessment ? 2
+            : a.Status == ApplicationStatus.Interview ? 3
+            : a.Status == ApplicationStatus.Offer ? 4
+            : a.Status == ApplicationStatus.Rejected ? 5
+            : 6;
+        return descending ? rows.OrderByDescending(position) : rows.OrderBy(position);
+    }
+}

@@ -1,4 +1,6 @@
+using ApplyTrack.Application.Features.Applications;
 using ApplyTrack.Application.Features.Auth;
+using ApplyTrack.Application.Features.CvVersions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ApplyTrack.Application;
@@ -12,6 +14,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<AuthService>();
+        services.AddScoped<ApplicationService>();
+        services.AddScoped<CvVersionService>();
         return services;
     }
 }

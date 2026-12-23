@@ -1,6 +1,7 @@
 using ApplyTrack.Application.Common.Interfaces;
 using ApplyTrack.Infrastructure.Identity;
 using ApplyTrack.Infrastructure.Persistence;
+using ApplyTrack.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +58,9 @@ public static class DependencyInjection
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IUserAccountService, UserAccountService>();
+
+        services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
+        services.AddScoped<ICvVersionRepository, CvVersionRepository>();
 
         return services;
     }

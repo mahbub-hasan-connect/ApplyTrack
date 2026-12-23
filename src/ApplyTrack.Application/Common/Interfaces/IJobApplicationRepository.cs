@@ -1,0 +1,29 @@
+using ApplyTrack.Application.Features.Applications;
+using ApplyTrack.Domain.Entities;
+
+namespace ApplyTrack.Application.Common.Interfaces;
+
+/// <summary>
+/// Persistence for applications. Every read takes the user's id and only returns that user's rows,
+/// so no caller can forget the check.
+/// </summary>
+public interface IJobApplicationRepository
+{
+    /// <summary>Finds one application with its timeline, or null when it does not exist or is someone else's.</summary>
+    Task<JobApplication?> FindAsync(Guid userId, Guid applicationId, CancellationToken cancellationToken = default);
+
+    /// <summary>One page of the applications that match the filters, without timelines, and the total count.</summary>
+    Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
+        Guid userId,
+        ApplicationListQuery query,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Marks a new application to be inserted on the next save.</summary>
+    void Add(JobApplication application);
+
+    /// <summary>Marks an application (and everything under it) to be deleted on the next save.</summary>
+    void Remove(JobApplication application);
+
+    /// <summary>Saves all pending changes.</summary>
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+}

@@ -16,10 +16,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Enums are sent as readable text ("Applied", "Offer") instead of numbers (1, 4).
+// Enums are sent as readable text ("Applied", "Offer"). Numbers are refused.
 builder.Services
     .AddControllers()
-    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 
 // Consistent error responses (ProblemDetails) for every failure:
 // broken business rule → 400, not found → 404, anything else → 500.

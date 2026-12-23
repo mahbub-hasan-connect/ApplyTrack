@@ -1,4 +1,5 @@
 using ApplyTrack.Domain.Common;
+using ApplyTrack.Domain.Entities;
 using ApplyTrack.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,12 @@ namespace ApplyTrack.Infrastructure.Persistence;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider timeProvider)
     : IdentityUserContext<ApplicationUser, Guid>(options)
 {
+    /// <summary>All applications of all users.</summary>
+    public DbSet<JobApplication> JobApplications => Set<JobApplication>();
+
+    /// <summary>All CV versions of all users.</summary>
+    public DbSet<CvVersion> CvVersions => Set<CvVersion>();
+
     /// <inheritdoc />
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
