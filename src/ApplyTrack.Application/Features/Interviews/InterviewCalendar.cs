@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using ApplyTrack.Application.Common;
 using ApplyTrack.Domain.Entities;
 using ApplyTrack.Domain.Enums;
 
@@ -17,7 +18,8 @@ public static class InterviewCalendar
     /// <param name="nowUtc">The current time (UTC).</param>
     public static string Write(JobApplication application, Interview interview, DateTime nowUtc)
     {
-        var title = $"{RoundLabel(interview.Round)}: {application.Company}";
+        var round = interview.Round == InterviewRound.Other ? "Interview" : $"{interview.Round.Label()} interview";
+        var title = $"{round}: {application.Company}";
         var place = interview.Location ?? interview.MeetingUrl;
 
         var text = new StringBuilder();
@@ -53,16 +55,6 @@ public static class InterviewCalendar
 
         void Line(string value) => text.Append(Fold(value)).Append("\r\n");
     }
-
-    private static string RoundLabel(InterviewRound round) => round switch
-    {
-        InterviewRound.HrScreen => "HR screen interview",
-        InterviewRound.Technical => "Technical interview",
-        InterviewRound.SystemDesign => "System design interview",
-        InterviewRound.HiringManager => "Hiring manager interview",
-        InterviewRound.Final => "Final interview",
-        _ => "Interview"
-    };
 
     private static string Utc(DateTime value) => value.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
 

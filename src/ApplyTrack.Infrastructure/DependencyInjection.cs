@@ -1,4 +1,5 @@
 using ApplyTrack.Application.Common.Interfaces;
+using ApplyTrack.Infrastructure.Export;
 using ApplyTrack.Infrastructure.Identity;
 using ApplyTrack.Infrastructure.Persistence;
 using ApplyTrack.Infrastructure.Persistence.Repositories;
@@ -62,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
         services.AddScoped<ICvVersionRepository, CvVersionRepository>();
         services.AddScoped<IStarStoryRepository, StarStoryRepository>();
+        services.AddSingleton<IExcelWriter, ExcelWriter>();
 
         return services;
     }

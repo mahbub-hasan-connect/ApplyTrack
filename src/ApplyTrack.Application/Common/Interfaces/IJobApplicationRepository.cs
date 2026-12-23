@@ -18,6 +18,9 @@ public interface IJobApplicationRepository
     /// <summary>Finds the application that has this follow-up, or null when it does not exist or is someone else's.</summary>
     Task<JobApplication?> FindByFollowUpAsync(Guid userId, Guid followUpId, CancellationToken cancellationToken = default);
 
+    /// <summary>All of the user's applications that match the search and filters, sorted, without pages.</summary>
+    Task<IReadOnlyList<JobApplication>> ListMatchingAsync(Guid userId, ApplicationListQuery query, CancellationToken cancellationToken = default);
+
     /// <summary>One page of the applications that match the filters, without timelines, and the total count.</summary>
     Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
         Guid userId,

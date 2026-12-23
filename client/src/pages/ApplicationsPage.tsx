@@ -1,6 +1,8 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Link from '@mui/material/Link'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -10,12 +12,14 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
-import { applicationsApi, cvVersionsApi } from '../api/endpoints'
+import { applicationsApi, cvVersionsApi, exportApi } from '../api/endpoints'
 import type { ApplicationListItem } from '../api/types'
+import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { SelectField } from '../components/SelectField'
+import { useToast } from '../components/Toast'
 import { EmptyState, LoadError, Loading, StatusLabel } from '../components/ui'
-import { formatDate } from '../format'
+import { formatDate, plural } from '../format'
 import { JOB_TYPE_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
@@ -95,6 +99,7 @@ export function ApplicationsPage() {
           }}
           sx={{ width: { xs: '100%', md: 'auto' } }}
         />
+        <ExportMenu query={params} rows={data?.total ?? 0} />
       </Box>
 
       {error && <LoadError message={error} onRetry={reload} />}
@@ -141,6 +146,38 @@ export function ApplicationsPage() {
         </>
       )}
     </Page>
+  )
+}
+
+/** Downloads what the list shows now, all pages together. */
+function ExportMenu({ query, rows }: { query: URLSearchParams; rows: number }) {
+  const toast = useToast()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+
+  const save = (type: 'xlsx' | 'csv') => {
+    setAnchor(null)
+    exportApi.download(type, query).catch((e: Error) => toast(e.message))
+  }
+
+  return (
+    <>
+      <Button
+        variant="outlined"
+        color="inherit"
+        disabled={rows === 0}
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        endIcon={<Icon name="down" size={16} />}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        sx={{ ml: { md: 'auto' } }}
+      >
+        Export
+      </Button>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+        <MenuItem onClick={() => save('xlsx')}>Excel, {plural(rows, 'row')}</MenuItem>
+        <MenuItem onClick={() => save('csv')}>CSV, {plural(rows, 'row')}</MenuItem>
+      </Menu>
+    </>
   )
 }
 

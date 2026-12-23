@@ -27,7 +27,7 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
         ApplicationListQuery query,
         CancellationToken cancellationToken = default)
     {
-        var matches = Filter(userId, query);
+        var matches = Filter(dbContext.JobApplications, userId, query);
         var total = await matches.CountAsync(cancellationToken);
         var items = await Sort(matches, query.Sort, query.Dir == SortDirection.Desc)
             .Skip((query.Page - 1) * query.PageSize)
@@ -35,6 +35,12 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
             .ToListAsync(cancellationToken);
         return (items, total);
     }
+
+    public async Task<IReadOnlyList<JobApplication>> ListMatchingAsync(
+        Guid userId,
+        ApplicationListQuery query,
+        CancellationToken cancellationToken = default) =>
+        await Sort(Filter(WithChildren(), userId, query), query.Sort, query.Dir == SortDirection.Desc).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<JobApplication>> ListAllAsync(Guid userId, CancellationToken cancellationToken = default) =>
         await WithChildren()
@@ -53,9 +59,9 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
     private IQueryable<JobApplication> WithChildren() =>
         dbContext.JobApplications.Include("_timeline").Include("_interviews").Include("_followUps").Include(a => a.Offer).AsSplitQuery();
 
-    private IQueryable<JobApplication> Filter(Guid userId, ApplicationListQuery query)
+    private static IQueryable<JobApplication> Filter(IQueryable<JobApplication> source, Guid userId, ApplicationListQuery query)
     {
-        var rows = dbContext.JobApplications.AsNoTracking().Where(a => a.UserId == userId);
+        var rows = source.AsNoTracking().Where(a => a.UserId == userId);
 
         if (!string.IsNullOrWhiteSpace(query.Q))
         {

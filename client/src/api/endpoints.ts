@@ -1,3 +1,4 @@
+import { today } from '../format'
 import { api, download } from './client'
 import type {
   Application,
@@ -78,6 +79,12 @@ export const starStoriesApi = {
   add: (fields: StarStoryFields) => post<StarStory>('/star-stories', fields),
   update: (id: string, fields: StarStoryFields) => put<StarStory>(`/star-stories/${id}`, fields),
   remove: (id: string) => remove(`/star-stories/${id}`),
+}
+
+export const exportApi = {
+  /** Takes the same search, filters and sort as the list. */
+  download: (type: 'xlsx' | 'csv', query: URLSearchParams) =>
+    download(`/export/applications.${type}?${query}`, `applytrack-applications-${today()}.${type}`),
 }
 
 export const cvVersionsApi = {
