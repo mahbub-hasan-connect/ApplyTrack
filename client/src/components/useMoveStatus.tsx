@@ -2,7 +2,8 @@ import TextField from '@mui/material/TextField'
 import { useState } from 'react'
 import { applicationsApi } from '../api/endpoints'
 import type { Application, ApplicationStatus, ChangeStatus } from '../api/types'
-import { today } from '../format'
+import { followUpDay, formatDate, today } from '../format'
+import { CheckField } from './CheckField'
 import { FormDialog } from './dialogs'
 import { useToast } from './Toast'
 
@@ -79,9 +80,13 @@ function MoveDialog({ item, to, askDetails, onMove, onClose }: DialogProps) {
   const [appliedOn, setAppliedOn] = useState(today())
   const [occurredOn, setOccurredOn] = useState(today())
   const [note, setNote] = useState('')
+  const [remind, setRemind] = useState(true)
 
   // Applying and moving to Applied are the same event, so one date is enough.
   const oneDate = needsApplyDate && to === 'Applied'
+
+  const canRemind = to === 'Applied'
+  const followUpOn = followUpDay((needsApplyDate ? appliedOn : occurredOn) || today())
 
   const submit = () =>
     onMove({
@@ -89,6 +94,7 @@ function MoveDialog({ item, to, askDetails, onMove, onClose }: DialogProps) {
       appliedOn: needsApplyDate ? appliedOn : null,
       occurredOn: oneDate ? appliedOn : occurredOn,
       note: note || null,
+      followUpOn: canRemind && remind ? followUpOn : null,
     })
 
   return (
@@ -100,6 +106,7 @@ function MoveDialog({ item, to, askDetails, onMove, onClose }: DialogProps) {
         <TextField id="moveOccurredOn" type="date" label="When did it happen?" required value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} slotProps={{ htmlInput: { max: today() } }} />
       )}
       {askDetails && <TextField id="moveNote" label="Note" value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />}
+      {canRemind && <CheckField label={`Remind me to follow up on ${formatDate(followUpOn)}`} checked={remind} onChange={setRemind} />}
     </FormDialog>
   )
 }

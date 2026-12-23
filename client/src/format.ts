@@ -19,6 +19,12 @@ export function addDays(date: string, days: number) {
 /** Whole days from one date to another. */
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
+/** The usual reminder day: a week after applying, or today when that has already passed. */
+export const followUpDay = (appliedOn: string) => {
+  const day = addDays(appliedOn, 7)
+  return day < today() ? today() : day
+}
+
 /** "23 Dec 2026" */
 export function formatDate(date: string) {
   const [year, month, day] = date.split('-').map(Number)

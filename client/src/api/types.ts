@@ -42,6 +42,8 @@ export interface ApplicationFields {
 export interface CreateApplication extends ApplicationFields {
   status: ApplicationStatus
   statusOn: string | null
+  /** The day of a "Follow up with ..." reminder, or null for none. */
+  followUpOn: string | null
 }
 
 export interface ChangeStatus {
@@ -49,6 +51,7 @@ export interface ChangeStatus {
   occurredOn?: string | null
   appliedOn?: string | null
   note?: string | null
+  followUpOn?: string | null
 }
 
 export interface StatusChange {
@@ -70,6 +73,8 @@ export interface Application extends ApplicationFields {
   /** Latest first. */
   interviews: Interview[]
   offer: Offer | null
+  /** Open ones first, then by day. */
+  followUps: FollowUp[]
 }
 
 export interface ApplicationListItem {
@@ -178,4 +183,11 @@ export interface Offer extends OfferFields {
   company: string
   role: string
   yearlyTotal: number
+}
+
+export interface FollowUp {
+  id: string
+  title: string
+  dueOn: string
+  doneAtUtc: string | null
 }

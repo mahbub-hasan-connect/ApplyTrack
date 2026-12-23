@@ -1,3 +1,4 @@
+using ApplyTrack.Application.Features.FollowUps;
 using ApplyTrack.Application.Features.Interviews;
 using ApplyTrack.Application.Features.Offers;
 using ApplyTrack.Domain.Common;
@@ -95,6 +96,9 @@ public sealed record CreateApplicationRequest : ApplicationFields
 
     /// <summary>For a status after Applied: the day it reached that status (default today).</summary>
     public DateOnly? StatusOn { get; init; }
+
+    /// <summary>For a new application in status Applied: the day of a "Follow up with ..." reminder. Null means none.</summary>
+    public DateOnly? FollowUpOn { get; init; }
 }
 
 /// <summary>Body of "edit an application". The status has its own endpoint.</summary>
@@ -105,11 +109,13 @@ public sealed record UpdateApplicationRequest : ApplicationFields;
 /// <param name="OccurredOn">The day it happened (default today).</param>
 /// <param name="AppliedOn">The apply date, when the application was never sent before.</param>
 /// <param name="Note">Optional note for the timeline.</param>
+/// <param name="FollowUpOn">For a move to Applied: the day of a "Follow up with ..." reminder. Null means none.</param>
 public sealed record ChangeStatusRequest(
     ApplicationStatus Status,
     DateOnly? OccurredOn = null,
     DateOnly? AppliedOn = null,
-    string? Note = null);
+    string? Note = null,
+    DateOnly? FollowUpOn = null);
 
 /// <summary>One row of the applications list.</summary>
 /// <param name="Id">Application id.</param>
@@ -186,6 +192,9 @@ public sealed record ApplicationResponse : ApplicationFields
     /// <summary>Interviews, latest first.</summary>
     public required IReadOnlyList<InterviewResponse> Interviews { get; init; }
 
+    /// <summary>Follow-ups: open ones first, then by day.</summary>
+    public required IReadOnlyList<FollowUpResponse> FollowUps { get; init; }
+
     /// <summary>The offer, when there is one.</summary>
     public OfferResponse? Offer { get; init; }
 
@@ -218,6 +227,7 @@ public sealed record ApplicationResponse : ApplicationFields
             .Select(c => new StatusChangeResponse(c.Id, c.FromStatus, c.ToStatus, c.OccurredOn, c.Note))
             .ToList(),
         Interviews = application.Interviews.Select(i => InterviewResponse.From(application, i)).ToList(),
+        FollowUps = application.FollowUps.Select(FollowUpResponse.From).ToList(),
         Offer = application.Offer is { } offer ? OfferResponse.From(application, offer) : null
     };
 }

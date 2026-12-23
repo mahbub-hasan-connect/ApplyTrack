@@ -40,6 +40,12 @@ internal sealed class JobApplicationConfiguration : IEntityTypeConfiguration<Job
             .OnDelete(DeleteBehavior.Cascade);
         builder.Ignore(a => a.Interviews);
 
+        builder.HasMany<FollowUp>("_followUps")
+            .WithOne()
+            .HasForeignKey(f => f.JobApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Ignore(a => a.FollowUps);
+
         builder.HasOne(a => a.Offer)
             .WithOne()
             .HasForeignKey<Offer>(o => o.JobApplicationId)

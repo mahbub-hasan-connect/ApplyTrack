@@ -50,6 +50,11 @@ public sealed class ApplicationService(
 
         var application = JobApplication.Create(
             userId, request.ToDetails(), request.Status, request.AppliedOn, request.StatusOn, Today);
+        if (request.FollowUpOn is { } followUpOn)
+        {
+            application.RemindToFollowUp(followUpOn);
+        }
+
         applications.Add(application);
         await applications.SaveChangesAsync(cancellationToken);
         return await RespondAsync(application, cancellationToken);
@@ -86,6 +91,11 @@ public sealed class ApplicationService(
     {
         var application = await RequireAsync(userId, applicationId, cancellationToken);
         application.ChangeStatus(request.Status, request.OccurredOn, request.AppliedOn, request.Note, Today);
+        if (request.FollowUpOn is { } followUpOn)
+        {
+            application.RemindToFollowUp(followUpOn);
+        }
+
         await applications.SaveChangesAsync(cancellationToken);
         return await RespondAsync(application, cancellationToken);
     }

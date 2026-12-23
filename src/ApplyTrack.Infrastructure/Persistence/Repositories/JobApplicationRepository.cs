@@ -17,6 +17,11 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
             a => a.UserId == userId && dbContext.Interviews.Any(i => i.Id == interviewId && i.JobApplicationId == a.Id),
             cancellationToken);
 
+    public Task<JobApplication?> FindByFollowUpAsync(Guid userId, Guid followUpId, CancellationToken cancellationToken = default) =>
+        WithChildren().SingleOrDefaultAsync(
+            a => a.UserId == userId && dbContext.FollowUps.Any(f => f.Id == followUpId && f.JobApplicationId == a.Id),
+            cancellationToken);
+
     public async Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
         Guid userId,
         ApplicationListQuery query,
@@ -46,7 +51,7 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
 
     /// <summary>One query per child table. A single joined query would repeat every row of one table for every row of the other.</summary>
     private IQueryable<JobApplication> WithChildren() =>
-        dbContext.JobApplications.Include("_timeline").Include("_interviews").Include(a => a.Offer).AsSplitQuery();
+        dbContext.JobApplications.Include("_timeline").Include("_interviews").Include("_followUps").Include(a => a.Offer).AsSplitQuery();
 
     private IQueryable<JobApplication> Filter(Guid userId, ApplicationListQuery query)
     {

@@ -56,6 +56,38 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                     b.ToTable("CvVersions", (string)null);
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.FollowUp", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DoneAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobApplicationId");
+
+                    b.ToTable("FollowUps", (string)null);
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.Interview", b =>
                 {
                     b.Property<Guid>("Id")
@@ -522,6 +554,15 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.FollowUp", b =>
+                {
+                    b.HasOne("ApplyTrack.Domain.Entities.JobApplication", null)
+                        .WithMany("_followUps")
+                        .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.Interview", b =>
                 {
                     b.HasOne("ApplyTrack.Domain.Entities.JobApplication", null)
@@ -602,6 +643,8 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ApplyTrack.Domain.Entities.JobApplication", b =>
                 {
                     b.Navigation("Offer");
+
+                    b.Navigation("_followUps");
 
                     b.Navigation("_interviews");
 

@@ -29,6 +29,7 @@ public sealed class JobApplication : BaseEntity
 
     private readonly List<StatusChange> _timeline = [];
     private readonly List<Interview> _interviews = [];
+    private readonly List<FollowUp> _followUps = [];
 
     // Required by EF Core to rebuild the object from the database.
     private JobApplication()
@@ -100,6 +101,9 @@ public sealed class JobApplication : BaseEntity
 
     /// <summary>All interviews, latest first.</summary>
     public IReadOnlyList<Interview> Interviews => _interviews.OrderByDescending(i => i.StartsAtUtc).ToList();
+
+    /// <summary>All follow-ups: open ones first, then by day.</summary>
+    public IReadOnlyList<FollowUp> FollowUps => _followUps.OrderBy(f => f.DoneAtUtc is not null).ThenBy(f => f.DueOn).ToList();
 
     /// <summary>The offer, once there is one. It stays when the status changes later.</summary>
     public Offer? Offer { get; private set; }
@@ -277,6 +281,28 @@ public sealed class JobApplication : BaseEntity
 
     /// <summary>Removes an interview.</summary>
     public void RemoveInterview(Interview interview) => _interviews.Remove(interview);
+
+    /// <summary>Adds something to do for this application.</summary>
+    public FollowUp AddFollowUp(string? title, DateOnly dueOn)
+    {
+        var followUp = new FollowUp(title, dueOn);
+        _followUps.Add(followUp);
+        return followUp;
+    }
+
+    /// <summary>Adds the usual reminder after applying: "Follow up with {Company}".</summary>
+    public void RemindToFollowUp(DateOnly dueOn)
+    {
+        if (Status != ApplicationStatus.Applied)
+        {
+            throw new DomainException("A follow-up reminder can only be set when the status becomes Applied.");
+        }
+
+        AddFollowUp($"Follow up with {Company}", dueOn);
+    }
+
+    /// <summary>Removes a follow-up.</summary>
+    public void RemoveFollowUp(FollowUp followUp) => _followUps.Remove(followUp);
 
     /// <summary>Adds the offer, or changes it when there already is one.</summary>
     public void SetOffer(OfferDetails details)

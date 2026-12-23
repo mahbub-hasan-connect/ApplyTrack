@@ -15,6 +15,9 @@ public interface IJobApplicationRepository
     /// <summary>Finds the application that has this interview, or null when it does not exist or is someone else's.</summary>
     Task<JobApplication?> FindByInterviewAsync(Guid userId, Guid interviewId, CancellationToken cancellationToken = default);
 
+    /// <summary>Finds the application that has this follow-up, or null when it does not exist or is someone else's.</summary>
+    Task<JobApplication?> FindByFollowUpAsync(Guid userId, Guid followUpId, CancellationToken cancellationToken = default);
+
     /// <summary>One page of the applications that match the filters, without timelines, and the total count.</summary>
     Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
         Guid userId,

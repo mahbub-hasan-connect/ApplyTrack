@@ -8,6 +8,7 @@ import type {
   ChangeStatus,
   CreateApplication,
   CvVersion,
+  FollowUp,
   Interview,
   InterviewFields,
   InterviewStatus,
@@ -50,6 +51,13 @@ export const interviewsApi = {
   setStatus: (id: string, status: InterviewStatus, resultNotes?: string) => post<Interview>(`/interviews/${id}/status`, { status, resultNotes }),
   remove: (id: string) => remove(`/interviews/${id}`),
   downloadCalendar: (id: string) => download(`/interviews/${id}/calendar`, 'interview.ics'),
+}
+
+export const followUpsApi = {
+  add: (applicationId: string, title: string, dueOn: string) => post<FollowUp>(`/applications/${applicationId}/follow-ups`, { title, dueOn }),
+  update: (id: string, title: string, dueOn: string) => put<FollowUp>(`/follow-ups/${id}`, { title, dueOn }),
+  setDone: (id: string, done: boolean) => post<FollowUp>(`/follow-ups/${id}/${done ? 'done' : 'reopen'}`),
+  remove: (id: string) => remove(`/follow-ups/${id}`),
 }
 
 export const offersApi = {

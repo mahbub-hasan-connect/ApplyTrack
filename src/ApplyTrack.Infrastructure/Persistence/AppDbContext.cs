@@ -21,6 +21,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>All interviews of all users.</summary>
     public DbSet<Interview> Interviews => Set<Interview>();
 
+    /// <summary>All follow-ups of all users.</summary>
+    public DbSet<FollowUp> FollowUps => Set<FollowUp>();
+
     /// <summary>All STAR stories of all users.</summary>
     public DbSet<StarStory> StarStories => Set<StarStory>();
 

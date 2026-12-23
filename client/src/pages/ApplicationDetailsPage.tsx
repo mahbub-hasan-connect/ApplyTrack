@@ -7,6 +7,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { applicationsApi, offersApi } from '../api/endpoints'
 import type { Application } from '../api/types'
 import { DeleteDialog } from '../components/dialogs'
+import { FollowUps } from '../components/FollowUps'
 import { InterviewDialog } from '../components/InterviewDialog'
 import { InterviewItem } from '../components/InterviewItem'
 import { MoveToMenu } from '../components/MoveToMenu'
@@ -89,6 +90,9 @@ function Details({ application: a, onChanged, onReload }: Props & { onReload: ()
               <OfferPart application={a} onReload={onReload} />
             </Section>
           )}
+          <Section title="Follow-ups">
+            <FollowUps application={a} onReload={onReload} />
+          </Section>
           <Section title="Interviews">
             <Interviews application={a} onReload={onReload} />
           </Section>

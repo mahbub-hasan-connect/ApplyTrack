@@ -7,12 +7,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { applicationsApi, cvVersionsApi } from '../api/endpoints'
 import type { Application, ApplicationFields, ApplicationStatus, CvVersion, JobSource, JobType, WorkModel } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { CheckField } from '../components/CheckField'
 import { Page } from '../components/Page'
 import { SelectField } from '../components/SelectField'
 import { useToast } from '../components/Toast'
 import { LoadError, Loading, Section, TwoColumns } from '../components/ui'
 import { clearDraft, draftKey, readDraft, saveDraft, type FormValues } from '../drafts'
-import { today, toNumber } from '../format'
+import { followUpDay, formatDate, today, toNumber } from '../format'
 import { CURRENCIES, JOB_TYPE_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
@@ -86,8 +87,10 @@ function ApplicationForm({ application, cvVersions }: { application: Application
   const [touched, setTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [remind, setRemind] = useState(true)
   const [busy, setBusy] = useState(false)
 
+  const followUpOn = followUpDay(values.appliedOn || today())
   const errors = submitted ? findErrors(values) : {}
   const isNew = application === null
   const status = values.status as ApplicationStatus
@@ -130,6 +133,7 @@ function ApplicationForm({ application, cvVersions }: { application: Application
             status,
             appliedOn: status === 'Saved' ? null : values.appliedOn || null,
             statusOn: status === 'Saved' || status === 'Applied' ? null : values.statusOn || null,
+            followUpOn: status === 'Applied' && remind ? followUpOn : null,
           })
         : await applicationsApi.update(application.id, toFields(values))
       clearDraft(key)
@@ -196,6 +200,11 @@ function ApplicationForm({ application, cvVersions }: { application: Application
             {select('source', 'Source', optionsOf(SOURCE_LABELS))}
             {select('cvVersionId', 'CV version', cvOptions, 'None')}
           </TwoColumns>
+          {isNew && status === 'Applied' && (
+            <Box sx={{ mt: 2 }}>
+              <CheckField label={`Remind me to follow up on ${formatDate(followUpOn)}`} checked={remind} onChange={setRemind} />
+            </Box>
+          )}
         </Section>
 
         <Section title="Salary per month">
