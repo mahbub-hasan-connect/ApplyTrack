@@ -1,0 +1,34 @@
+namespace ApplyTrack.Application.Common.Interfaces;
+
+/// <summary>A login account, without anything secret.</summary>
+/// <param name="Id">The user's id.</param>
+/// <param name="FullName">The person's name.</param>
+/// <param name="Email">Their login email.</param>
+public sealed record UserAccount(Guid Id, string FullName, string Email);
+
+/// <summary>The result of trying to create a login account.</summary>
+/// <param name="Account">The new account, or null when it failed.</param>
+/// <param name="Errors">Readable reasons when it failed.</param>
+public sealed record AccountCreationResult(UserAccount? Account, IReadOnlyList<string> Errors);
+
+/// <summary>
+/// Creates and checks login accounts. Implemented in Infrastructure with ASP.NET Identity,
+/// so the Application layer does not depend on it.
+/// </summary>
+public interface IUserAccountService
+{
+    /// <summary>Creates a login account.</summary>
+    Task<AccountCreationResult> CreateAsync(string fullName, string email, string password);
+
+    /// <summary>
+    /// Returns the account when the email and password match, otherwise null.
+    /// Repeated failures lock the account for a while, and a locked account also gives null.
+    /// </summary>
+    Task<UserAccount?> CheckPasswordAsync(string email, string password);
+
+    /// <summary>Finds an account by id, or null.</summary>
+    Task<UserAccount?> FindAsync(Guid userId);
+
+    /// <summary>Changes the person's name; null when the account does not exist.</summary>
+    Task<UserAccount?> RenameAsync(Guid userId, string fullName);
+}

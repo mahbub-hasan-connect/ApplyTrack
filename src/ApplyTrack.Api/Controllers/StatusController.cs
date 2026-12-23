@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApplyTrack.Api.Controllers;
@@ -7,6 +8,7 @@ namespace ApplyTrack.Api.Controllers;
 /// Useful for a quick check in Swagger and, later, for hosting health probes.
 /// </summary>
 [ApiController]
+[AllowAnonymous]
 [Route("api/[controller]")]
 public sealed class StatusController(TimeProvider timeProvider) : ControllerBase
 {
