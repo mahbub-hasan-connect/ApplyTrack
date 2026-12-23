@@ -22,7 +22,7 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
             a => a.UserId == userId && dbContext.FollowUps.Any(f => f.Id == followUpId && f.JobApplicationId == a.Id),
             cancellationToken);
 
-    public async Task<(IReadOnlyList<JobApplication> Items, int Total)> ListAsync(
+    public async Task<(IReadOnlyList<JobApplication> Items, int Total, IReadOnlyList<RoleAreaCount> RoleAreas)> ListAsync(
         Guid userId,
         ApplicationListQuery query,
         CancellationToken cancellationToken = default)
@@ -33,7 +33,13 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync(cancellationToken);
-        return (items, total);
+
+        // Counted without the filter on the kind of work, so the other kinds stay visible to choose.
+        var counts = await Filter(dbContext.JobApplications, userId, query with { RoleArea = [] })
+            .GroupBy(a => a.RoleArea)
+            .Select(g => new { Area = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        return (items, total, counts.OrderBy(c => c.Area).Select(c => new RoleAreaCount(c.Area, c.Count)).ToList());
     }
 
     public async Task<IReadOnlyList<JobApplication>> ListMatchingAsync(
@@ -91,6 +97,11 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
         if (query.WorkModel.Length > 0)
         {
             rows = rows.Where(a => a.WorkModel != null && query.WorkModel.Contains(a.WorkModel.Value));
+        }
+
+        if (query.RoleArea.Length > 0)
+        {
+            rows = rows.Where(a => query.RoleArea.Contains(a.RoleArea));
         }
 
         if (query.CvVersionId is { } cvVersionId)

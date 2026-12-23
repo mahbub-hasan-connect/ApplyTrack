@@ -125,8 +125,8 @@ public sealed class ApplicationTests(ApiFixture api)
         var cv = await client.SendAsync<CvVersionResponse>(HttpMethod.Post, "/api/cv-versions", new SaveCvVersionRequest("CV 1", null));
 
         await Add(New("Beta") with { Source = JobSource.Bdjobs, JobType = JobType.FullTime, WorkModel = WorkModel.Remote, AppliedOn = new(2026, 1, 3), DeadlineOn = new(2026, 2, 1) });
-        await Add(New("alpha") with { Status = ApplicationStatus.Offer, Location = "Dhaka 100%", CvVersionId = cv.Id, AppliedOn = new(2026, 1, 1) });
-        await Add(New("Gamma") with { Status = ApplicationStatus.Saved, AppliedOn = null, Notes = "Ask for REMOTE days", DeadlineOn = new(2026, 1, 15), WorkModel = WorkModel.Hybrid });
+        await Add(New("alpha") with { Role = "AI Developer Intern", Status = ApplicationStatus.Offer, Location = "Dhaka 100%", CvVersionId = cv.Id, AppliedOn = new(2026, 1, 1) });
+        await Add(New("Gamma") with { RoleArea = RoleArea.Marketing, Status = ApplicationStatus.Saved, AppliedOn = null, Notes = "Ask for REMOTE days", DeadlineOn = new(2026, 1, 15), WorkModel = WorkModel.Hybrid });
 
         await Expect("", "Gamma", "alpha", "Beta");
         await Expect("?sort=updated&dir=asc", "Beta", "alpha", "Gamma");
@@ -146,10 +146,16 @@ public sealed class ApplicationTests(ApiFixture api)
         await Expect("?source=Bdjobs", "Beta");
         await Expect("?jobType=FullTime", "Beta");
         await Expect("?workModel=Remote&workModel=Hybrid", "Gamma", "Beta");
+        await Expect("?roleArea=AiData", "alpha");
+        await Expect("?roleArea=AiData&roleArea=Marketing", "Gamma", "alpha");
         await Expect($"?cvVersionId={cv.Id}", "alpha");
         await Expect("?page=2&pageSize=2", "Beta");
 
         Assert.Equal(3, (await client.ReadAsync<ApplicationListResponse>("/api/applications?page=2&pageSize=2")).Total);
+
+        // The counts ignore the chosen kind of work, but not the other filters.
+        var filtered = await client.ReadAsync<ApplicationListResponse>("/api/applications?roleArea=AiData&status=Offer&status=Applied");
+        Assert.Equal([new(RoleArea.Software, 1), new(RoleArea.AiData, 1)], filtered.RoleAreas);
 
         Task Add(CreateApplicationRequest request) => client.SendAsync<ApplicationResponse>(HttpMethod.Post, "/api/applications", request);
 

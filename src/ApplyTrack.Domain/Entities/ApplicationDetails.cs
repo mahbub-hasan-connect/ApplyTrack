@@ -27,6 +27,9 @@ public sealed record ApplicationDetails
     /// <summary>Remote, hybrid or onsite.</summary>
     public WorkModel? WorkModel { get; init; }
 
+    /// <summary>Kind of work. Null means: decide from the role.</summary>
+    public RoleArea? RoleArea { get; init; }
+
     /// <summary>Lowest monthly salary.</summary>
     public decimal? SalaryMin { get; init; }
 

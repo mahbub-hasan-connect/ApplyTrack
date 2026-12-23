@@ -216,6 +216,11 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("RoleArea")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<decimal?>("SalaryMax")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");

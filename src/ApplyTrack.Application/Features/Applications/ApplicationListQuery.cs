@@ -51,6 +51,9 @@ public sealed record ApplicationListQuery
     /// <summary>Only these work models; empty means all.</summary>
     public WorkModel[] WorkModel { get; init; } = [];
 
+    /// <summary>Only these kinds of work; empty means all.</summary>
+    public RoleArea[] RoleArea { get; init; } = [];
+
     /// <summary>Only applications that used this CV version.</summary>
     public Guid? CvVersionId { get; init; }
 

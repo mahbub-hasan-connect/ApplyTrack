@@ -18,6 +18,7 @@ internal sealed class JobApplicationConfiguration : IEntityTypeConfiguration<Job
         builder.Property(a => a.Location).HasMaxLength(JobApplication.NameMaxLength);
         builder.Property(a => a.JobType).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.WorkModel).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.RoleArea).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.Currency).HasMaxLength(3).IsFixedLength().IsUnicode(false);
         builder.Property(a => a.Source).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);

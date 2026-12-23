@@ -32,6 +32,7 @@ public static class ExportColumns
         new("Recruiter email", a => a.RecruiterEmail),
         new("Recruiter phone", a => a.RecruiterPhone),
         new("Job link", a => a.JobUrl),
-        new("Notes", a => a.Notes)
+        new("Notes", a => a.Notes),
+        new("Role type", a => a.RoleArea.Label())
     ];
 }

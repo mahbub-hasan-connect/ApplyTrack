@@ -12,13 +12,24 @@ namespace ApplyTrack.Application.Features.Dashboard;
 /// <param name="Statuses">Applications per current status, all seven, also the empty ones.</param>
 /// <param name="Weeks">Submitted applications per week, oldest first.</param>
 /// <param name="ToDo">The "What to do" panel.</param>
+/// <param name="Recent">The applications that changed last, newest first.</param>
 public sealed record DashboardResponse(
     int Total,
     int Active,
     ApplicationMetrics Metrics,
     IReadOnlyList<StatusCount> Statuses,
     IReadOnlyList<WeekCount> Weeks,
-    WhatToDo ToDo);
+    WhatToDo ToDo,
+    IReadOnlyList<RecentApplication> Recent);
+
+/// <summary>One line of "Recent applications".</summary>
+/// <param name="Id">Application id.</param>
+/// <param name="Company">Company name.</param>
+/// <param name="Role">Job title.</param>
+/// <param name="Status">Current status.</param>
+/// <param name="AppliedOn">Apply date.</param>
+/// <param name="DeadlineOn">Last day to apply.</param>
+public sealed record RecentApplication(Guid Id, string Company, string Role, ApplicationStatus Status, DateOnly? AppliedOn, DateOnly? DeadlineOn);
 
 /// <summary>How many applications have a status now.</summary>
 /// <param name="Status">The status.</param>

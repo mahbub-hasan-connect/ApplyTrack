@@ -1,5 +1,6 @@
 using ApplyTrack.Domain.Common;
 using ApplyTrack.Domain.Enums;
+using ApplyTrack.Domain.Services;
 
 namespace ApplyTrack.Domain.Entities;
 
@@ -56,6 +57,9 @@ public sealed class JobApplication : BaseEntity
 
     /// <summary>Remote, hybrid or onsite.</summary>
     public WorkModel? WorkModel { get; private set; }
+
+    /// <summary>Kind of work, for the role filter.</summary>
+    public RoleArea RoleArea { get; private set; } = RoleArea.Other;
 
     /// <summary>Lowest monthly salary.</summary>
     public decimal? SalaryMin { get; private set; }
@@ -372,6 +376,7 @@ public sealed class JobApplication : BaseEntity
         Location = Guard.Optional(details.Location, "Location", NameMaxLength);
         JobType = details.JobType is { } type ? Guard.Defined(type, "Job type") : null;
         WorkModel = details.WorkModel is { } model ? Guard.Defined(model, "Work model") : null;
+        RoleArea = details.RoleArea is { } area ? Guard.Defined(area, "Role type") : RoleAreas.Suggest(Role);
         SalaryMin = details.SalaryMin is { } min ? Guard.Money(min, "Minimum salary") : null;
         SalaryMax = details.SalaryMax is { } max ? Guard.Money(max, "Maximum salary") : null;
         if (SalaryMin > SalaryMax)

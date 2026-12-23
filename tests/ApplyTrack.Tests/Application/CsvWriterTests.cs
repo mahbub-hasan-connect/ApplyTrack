@@ -29,7 +29,7 @@ public sealed class CsvWriterTests
     {
         var file = Encoding.UTF8.GetString(Write(new ApplicationDetails { Company = "Acme", Role = "Developer", JobType = JobType.FullTime, SalaryMin = 25_000.50m }));
         Assert.StartsWith(
-            "\uFEFFCompany,Role,Status,Source,Job type,Work model,Location,Applied on,Deadline,Salary min,Salary max,Currency,CV version,Recruiter,Recruiter email,Recruiter phone,Job link,Notes\r\n"
+            "\uFEFFCompany,Role,Status,Source,Job type,Work model,Location,Applied on,Deadline,Salary min,Salary max,Currency,CV version,Recruiter,Recruiter email,Recruiter phone,Job link,Notes,Role type\r\n"
             + "Acme,Developer,Applied,Other,Full-time,,,2026-12-23,,25000.5,,BDT,",
             file, StringComparison.Ordinal);
     }
@@ -37,7 +37,7 @@ public sealed class CsvWriterTests
     [Fact]
     public void Quotes_commas_quotes_and_new_lines() =>
         Assert.EndsWith(
-            "\"One, \"\"two\"\"\nthree\"\r\n",
+            "\"One, \"\"two\"\"\nthree\",Software\r\n",
             Row(new ApplicationDetails { Company = "Acme", Role = "Developer", Notes = "One, \"two\"\nthree" }),
             StringComparison.Ordinal);
 

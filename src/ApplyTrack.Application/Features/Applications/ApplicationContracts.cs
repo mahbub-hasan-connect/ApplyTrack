@@ -30,6 +30,9 @@ public abstract record ApplicationFields
     /// <summary>Remote, hybrid or onsite.</summary>
     public WorkModel? WorkModel { get; init; }
 
+    /// <summary>Kind of work. Null means: decide from the role.</summary>
+    public RoleArea? RoleArea { get; init; }
+
     /// <summary>Lowest monthly salary.</summary>
     public decimal? SalaryMin { get; init; }
 
@@ -74,6 +77,7 @@ public abstract record ApplicationFields
         Location = Location,
         JobType = JobType,
         WorkModel = WorkModel,
+        RoleArea = RoleArea,
         SalaryMin = SalaryMin,
         SalaryMax = SalaryMax,
         Currency = Currency,
@@ -125,6 +129,7 @@ public sealed record ChangeStatusRequest(
 /// <param name="Source">Where the job was found.</param>
 /// <param name="JobType">Kind of employment.</param>
 /// <param name="WorkModel">Remote, hybrid or onsite.</param>
+/// <param name="RoleArea">Kind of work.</param>
 /// <param name="Location">Where the job is.</param>
 /// <param name="AppliedOn">Apply date.</param>
 /// <param name="DeadlineOn">Last day to apply.</param>
@@ -138,6 +143,7 @@ public sealed record ApplicationListItem(
     JobSource Source,
     JobType? JobType,
     WorkModel? WorkModel,
+    RoleArea RoleArea,
     string? Location,
     DateOnly? AppliedOn,
     DateOnly? DeadlineOn,
@@ -149,11 +155,18 @@ public sealed record ApplicationListItem(
 /// <param name="Total">How many applications match the filters.</param>
 /// <param name="Page">Page number, from 1.</param>
 /// <param name="PageSize">Rows per page.</param>
+/// <param name="RoleAreas">How many applications each kind of work has. All filters count, except the one on the kind itself.</param>
 public sealed record ApplicationListResponse(
     IReadOnlyList<ApplicationListItem> Items,
     int Total,
     int Page,
-    int PageSize);
+    int PageSize,
+    IReadOnlyList<RoleAreaCount> RoleAreas);
+
+/// <summary>How many applications have a kind of work.</summary>
+/// <param name="Area">The kind of work.</param>
+/// <param name="Count">Number of applications.</param>
+public sealed record RoleAreaCount(RoleArea Area, int Count);
 
 /// <summary>One timeline row.</summary>
 /// <param name="Id">Row id, needed for undo.</param>
@@ -207,6 +220,7 @@ public sealed record ApplicationResponse : ApplicationFields
         Location = application.Location,
         JobType = application.JobType,
         WorkModel = application.WorkModel,
+        RoleArea = application.RoleArea,
         SalaryMin = application.SalaryMin,
         SalaryMax = application.SalaryMax,
         Currency = application.Currency,

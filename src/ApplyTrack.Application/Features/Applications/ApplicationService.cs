@@ -23,17 +23,17 @@ public sealed class ApplicationService(
         ApplicationListQuery query,
         CancellationToken cancellationToken = default)
     {
-        var (items, total) = await applications.ListAsync(userId, query, cancellationToken);
+        var (items, total, roleAreas) = await applications.ListAsync(userId, query, cancellationToken);
         var cvNames = (await cvVersions.ListAsync(userId, cancellationToken)).ToDictionary(c => c.Id, c => c.Name);
 
         var rows = items
             .Select(a => new ApplicationListItem(
-                a.Id, a.Company, a.Role, a.Status, a.Source, a.JobType, a.WorkModel, a.Location, a.AppliedOn, a.DeadlineOn,
+                a.Id, a.Company, a.Role, a.Status, a.Source, a.JobType, a.WorkModel, a.RoleArea, a.Location, a.AppliedOn, a.DeadlineOn,
                 a.CvVersionId is { } cvId ? cvNames.GetValueOrDefault(cvId) : null,
                 a.UpdatedAtUtc))
             .ToList();
 
-        return new ApplicationListResponse(rows, total, query.Page, query.PageSize);
+        return new ApplicationListResponse(rows, total, query.Page, query.PageSize, roleAreas);
     }
 
     /// <summary>One application with its timeline.</summary>
