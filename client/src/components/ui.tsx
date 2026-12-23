@@ -8,11 +8,22 @@ import type { ApplicationStatus } from '../api/types'
 
 // Small building blocks used by many pages.
 
-/** A coloured dot with the status name, so colour is never the only sign. */
+/** The look of every card: white, thin line, round corners, soft shadow. */
+export const cardSx = {
+  bgcolor: 'background.paper',
+  border: 1,
+  borderColor: 'divider',
+  borderRadius: '18px',
+  boxShadow: '0 1px 2px rgba(16, 32, 96, 0.04), 0 8px 24px rgba(16, 32, 96, 0.05)',
+} as const
+
+/** Space inside a card. */
+export const cardPadding = { xs: 2.5, md: 3 } as const
+
+/** The status name on a pale pill of its colour. */
 export function StatusLabel({ status }: { status: ApplicationStatus }) {
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
-      <StatusDot status={status} />
+    <Box component="span" sx={{ display: 'inline-block', px: 1.5, py: 0.5, fontSize: 14, lineHeight: '20px', fontWeight: 600, whiteSpace: 'nowrap', color: `status.${status}`, borderRadius: 99, bgcolor: `color-mix(in srgb, var(--mui-palette-status-${status}) 11%, transparent)` }}>
       {status}
     </Box>
   )
@@ -22,8 +33,8 @@ export const StatusDot = ({ status }: { status: ApplicationStatus }) => (
   <Box component="span" sx={{ flex: 'none', width: 8, height: 8, borderRadius: '50%', bgcolor: `status.${status}` }} />
 )
 
-/** A titled part of a page: the title on the left, the content on the right, a thin line above. */
-export function Section({ title, first, children }: { title: string; first?: boolean; children: ReactNode }) {
+/** A titled part of a page: a card with the title on the left and the content on the right. `inCard` draws only a line above. */
+export function Section({ title, inCard, children }: { title: string; inCard?: boolean; children: ReactNode }) {
   return (
     <Box
       component="section"
@@ -31,9 +42,7 @@ export function Section({ title, first, children }: { title: string; first?: boo
         display: 'grid',
         gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '168px minmax(0, 1fr)' },
         gap: { xs: 2, md: 3 },
-        py: 3.5,
-        borderTop: first ? 0 : 1,
-        borderColor: 'divider',
+        ...(inCard ? { py: 3, borderTop: 1, borderColor: 'divider' } : { ...cardSx, p: cardPadding, mb: 2 }),
       }}
     >
       <Typography variant="h3" component="h2">
@@ -89,7 +98,7 @@ export const LoadError = ({ message, onRetry }: { message: string; onRetry: () =
 /** Shown when there is nothing to list: what is missing and one clear next step. */
 export function EmptyState({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return (
-    <Box sx={{ py: 9, borderTop: 1, borderColor: 'divider' }}>
+    <Box sx={{ ...cardSx, px: 3, py: 8, display: 'grid', justifyItems: 'center', textAlign: 'center' }}>
       <Typography variant="h2">{title}</Typography>
       {text && <Typography sx={{ mt: 1.5, maxWidth: 420, lineHeight: '22px', color: 'text.secondary' }}>{text}</Typography>}
       {action && <Box sx={{ mt: 2.5 }}>{action}</Box>}

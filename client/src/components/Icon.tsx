@@ -18,6 +18,12 @@ const PATHS = {
   moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   down: 'M7 10l5 5 5-5',
+  right: 'M5 12h14M13 6l6 6-6 6',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  bell: 'M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4M12 5V3.5',
+  shield: 'M12 3.5l7.5 2.8v5.2c0 4.6-3 7.8-7.5 9.5-4.5-1.7-7.5-4.9-7.5-9.5V6.3zM8.8 12.2l2.3 2.2 4.2-4.4',
+  briefcase: 'M5 8h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1M9 8V5.5h6V8M4 13h16',
+  send: 'M20.5 3.5L3.5 10l7 3.5 3.5 7zM10.5 13.5l4-4',
 } as const
 
 export type IconName = keyof typeof PATHS
@@ -35,3 +41,10 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     </Box>
   )
 }
+
+/** An icon on a pale circle of its own colour. */
+export const IconCircle = ({ name, size = 44, color = 'primary.main' }: { name: IconName; size?: number; color?: string }) => (
+  <Box component="span" sx={{ position: 'relative', display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, color, '&::before': { content: '""', position: 'absolute', inset: 0, borderRadius: '50%', bgcolor: 'currentColor', opacity: 0.12 } }}>
+    <Icon name={name} size={Math.round(size * 0.5)} />
+  </Box>
+)

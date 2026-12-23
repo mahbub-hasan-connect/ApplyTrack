@@ -6,6 +6,7 @@ import { ApplicationFormPage } from './pages/ApplicationFormPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { BoardPage } from './pages/BoardPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { HomePage } from './pages/HomePage'
 import { InsightsPage } from './pages/InsightsPage'
 import { InterviewsPage } from './pages/InterviewsPage'
 import { OffersPage } from './pages/OffersPage'
@@ -14,17 +15,19 @@ import { SignInPage } from './pages/SignInPage'
 import { SignUpPage } from './pages/SignUpPage'
 
 /**
- * Decides which screen to show. Without a session every address leads to sign in, which then
- * returns to the page that was asked for.
+ * Decides which screen to show. Without a session "/" is the public home page, and every other
+ * address leads to sign in, which then returns to the page that was asked for.
  */
 export default function App() {
-  const { user } = useAuth()
+  const { user, expired } = useAuth()
   const location = useLocation()
 
   if (!user) {
     const back = location.pathname === '/signin' ? location.state?.from : location.pathname + location.search
     return (
       <Routes>
+        {/* When a session ends on the dashboard, sign in explains it, so the home page is skipped. */}
+        {(!expired || location.state?.home) && <Route path="/" element={<HomePage />} />}
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="*" element={<Navigate to="/signin" replace state={{ from: back }} />} />

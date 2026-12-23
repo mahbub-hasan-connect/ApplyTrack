@@ -18,7 +18,7 @@ import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { SelectField } from '../components/SelectField'
 import { useToast } from '../components/Toast'
-import { EmptyState, LoadError, Loading, StatusLabel } from '../components/ui'
+import { cardSx, EmptyState, LoadError, Loading, StatusLabel } from '../components/ui'
 import { formatDate, plural } from '../format'
 import { JOB_TYPE_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
@@ -126,8 +126,10 @@ export function ApplicationsPage() {
       ))}
       {data && !error && data.items.length > 0 && (
         <>
-          <ApplicationTable items={data.items} />
-          <ApplicationCards items={data.items} />
+          <Box sx={{ ...cardSx, px: { xs: 2.5, md: 3 }, py: 1 }}>
+            <ApplicationTable items={data.items} />
+            <ApplicationCards items={data.items} />
+          </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 44, mt: 1 }}>
             <Typography variant="body2" sx={{ flex: 1, color: 'muted' }}>
               {(data.page - 1) * data.pageSize + 1} to {(data.page - 1) * data.pageSize + data.items.length} of {data.total}
@@ -211,7 +213,7 @@ function SearchField({ value, onSearch }: { value: string; onSearch: (text: stri
 
 const CompanyLink = ({ item }: { item: ApplicationListItem }) => (
   <>
-    <Link component={RouterLink} to={`/applications/${item.id}`} underline="none" sx={{ fontWeight: 500, color: 'text.primary', '&:hover': { color: 'primary.main' } }}>
+    <Link component={RouterLink} to={`/applications/${item.id}`} underline="none" sx={{ fontWeight: 600, color: 'text.primary', '&:hover': { color: 'primary.main' } }}>
       {item.company}
     </Link>
     <Typography variant="body2" sx={{ mt: 0.25, color: 'muted' }}>
@@ -221,7 +223,7 @@ const CompanyLink = ({ item }: { item: ApplicationListItem }) => (
 )
 
 const ApplicationTable = ({ items }: { items: ApplicationListItem[] }) => (
-  <Table sx={{ display: { xs: 'none', md: 'table' }, tableLayout: 'fixed', borderTop: 1, borderColor: 'divider' }}>
+  <Table sx={{ display: { xs: 'none', md: 'table' }, tableLayout: 'fixed' }}>
     <TableHead>
       <TableRow>
         <TableCell sx={{ width: '34%' }}>Company</TableCell>
@@ -253,8 +255,8 @@ const ApplicationTable = ({ items }: { items: ApplicationListItem[] }) => (
 
 const ApplicationCards = ({ items }: { items: ApplicationListItem[] }) => (
   <Box sx={{ display: { md: 'none' } }}>
-    {items.map((item) => (
-      <Box key={item.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.75, borderTop: 1, borderColor: 'divider' }}>
+    {items.map((item, index) => (
+      <Box key={item.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.75, borderTop: index ? 1 : 0, borderColor: 'divider' }}>
         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           <CompanyLink item={item} />
           <Typography variant="body2" sx={{ mt: 0.75, color: 'muted' }}>

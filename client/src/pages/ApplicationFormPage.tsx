@@ -180,7 +180,7 @@ function ApplicationForm({ application, cvVersions }: { application: Application
         </Box>
       )}
       <form onSubmit={submit} noValidate>
-        <Section title="Job" first={!draft}>
+        <Section title="Job">
           <TwoColumns>
             {text('company', 'Company, required', 100, { required: true })}
             {text('role', 'Role, required', 100, { required: true })}
@@ -228,7 +228,7 @@ function ApplicationForm({ application, cvVersions }: { application: Application
           <TextField id="notes" name="notes" multiline minRows={4} value={values.notes} onChange={set} slotProps={{ htmlInput: { 'aria-label': 'Notes', maxLength: 4000 } }} />
         </Section>
 
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1, pt: 3, borderTop: 1, borderColor: 'divider' }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1, pt: 1 }}>
           {(problem || Object.keys(errors).length > 0) && (
             <Typography role="alert" sx={{ flex: 1, minWidth: 200, color: 'error.main' }}>
               {problem ?? 'Check the marked fields'}

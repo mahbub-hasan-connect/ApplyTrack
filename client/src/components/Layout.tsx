@@ -50,7 +50,7 @@ function Sidebar() {
         display: { xs: 'none', md: 'flex' },
         flexDirection: 'column',
         gap: 3.5,
-        width: 224,
+        width: 232,
         flex: 'none',
         height: '100vh',
         position: 'sticky',
@@ -76,13 +76,14 @@ function Sidebar() {
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
-              height: 36,
+              height: 44,
               px: 1.5,
               borderRadius: 1,
               color: 'text.secondary',
               textDecoration: 'none',
+              fontWeight: 500,
               '&:hover, &.active': { bgcolor: 'raise' },
-              '&.active': { color: 'text.primary', fontWeight: 500 },
+              '&.active': { color: 'primary.main', fontWeight: 600 },
             }}
           >
             <Icon name={item.icon} />
@@ -110,7 +111,7 @@ const tabSx = {
   color: 'text.secondary',
   textDecoration: 'none',
   cursor: 'pointer',
-  '&[aria-current=page]': { color: 'text.primary', fontWeight: 500 },
+  '&[aria-current=page]': { color: 'primary.main', fontWeight: 600 },
 } as const
 
 function BottomBar() {

@@ -10,7 +10,7 @@ import { DeleteDialog, FormDialog } from '../components/dialogs'
 import { InterviewItem } from '../components/InterviewItem'
 import { Page } from '../components/Page'
 import { Tabs } from '../components/Tabs'
-import { EmptyState, LoadError, Loading, TextBlock, TwoColumns } from '../components/ui'
+import { cardPadding, cardSx, EmptyState, LoadError, Loading, TextBlock, TwoColumns } from '../components/ui'
 import { useLoad } from '../useLoad'
 
 const VIEWS = [
@@ -93,7 +93,7 @@ function Stories() {
         <Box sx={{ pb: 2.5 }}>{addButton}</Box>
       )}
       {data.map((story) => (
-        <Box component="article" key={story.id} sx={{ py: 3, borderTop: 1, borderColor: 'divider' }}>
+        <Box component="article" key={story.id} sx={{ ...cardSx, p: cardPadding, mb: 2 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
             <Typography variant="h2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
               {story.title}

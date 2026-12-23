@@ -31,7 +31,7 @@ export function SignUpPage() {
   }
 
   return (
-    <AuthLayout title="Create an account">
+    <AuthLayout title="Create an account" text="Free, and only you see your applications.">
       <Stack component="form" onSubmit={submit} spacing={2.5}>
         <TextField id="fullName" label="Full name" autoComplete="name" required autoFocus value={fullName} onChange={(e) => setFullName(e.target.value)} slotProps={{ htmlInput: { maxLength: 100 } }} />
         <TextField id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

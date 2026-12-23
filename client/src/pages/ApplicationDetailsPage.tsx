@@ -14,7 +14,7 @@ import { MoveToMenu } from '../components/MoveToMenu'
 import { OfferDialog } from '../components/OfferDialog'
 import { Page } from '../components/Page'
 import { useToast } from '../components/Toast'
-import { Facts, LoadError, Loading, Section, StatusLabel, TextBlock } from '../components/ui'
+import { cardPadding, cardSx, Facts, LoadError, Loading, Section, StatusLabel, TextBlock } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
 import { formatDate, formatMoney, formatSalary } from '../format'
 import { BENEFITS, JOB_TYPE_LABELS, SOURCE_LABELS, WORK_MODEL_LABELS } from '../labels'
@@ -61,9 +61,9 @@ function Details({ application: a, onChanged, onReload }: Props & { onReload: ()
         </Box>
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 300px' }, columnGap: { md: 6, lg: 9 }, borderTop: 1, borderColor: 'divider' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 300px' }, columnGap: 2, alignItems: 'start' }}>
         <div>
-          <Section title="Overview" first>
+          <Section title="Overview">
             <Facts
               items={[
                 ['Applied on', a.appliedOn && formatDate(a.appliedOn)],
@@ -235,7 +235,7 @@ function Timeline({ application, onChanged }: Props) {
   }
 
   return (
-    <Box component="section" sx={{ py: 3.5, borderTop: { xs: 1, md: 0 }, borderColor: { xs: 'divider', md: 'divider' } }}>
+    <Box component="section" sx={{ ...cardSx, p: cardPadding }}>
       <Typography variant="h3" component="h2" sx={{ mb: 2.5 }}>
         Timeline
       </Typography>

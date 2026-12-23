@@ -14,7 +14,7 @@ import { DeleteDialog } from './dialogs'
 import { Icon } from './Icon'
 import { InterviewDialog } from './InterviewDialog'
 import { useToast } from './Toast'
-import { Section, TextBlock } from './ui'
+import { cardSx, Section, TextBlock } from './ui'
 
 interface Props {
   interview: Interview
@@ -50,7 +50,7 @@ export function InterviewItem({ interview: i, onChanged, withCompany, startOpen 
   const facts = [MODE_LABELS[i.mode], `${i.durationMinutes} minutes`, i.status !== 'Scheduled' && i.status.toLowerCase()].filter(Boolean).join(', ')
 
   return (
-    <Box component="article" sx={withCompany ? { borderTop: 1, borderColor: 'divider' } : {}}>
+    <Box component="article" sx={withCompany ? { ...cardSx, px: { xs: 2.5, md: 3 }, mb: 2 } : {}}>
       <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: withCompany ? 'flex-start' : 'center', gap: 2, py: withCompany ? 3 : 1 }}>
         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           {/* The button covers the whole line, so a press anywhere on it opens the interview. */}
@@ -177,7 +177,7 @@ const Parts = ({ sections, children }: { sections?: boolean; children: (Part | '
     .filter((part): part is Part => Boolean(part))
     .map(([title, content]) =>
       sections ? (
-        <Section key={title} title={title}>
+        <Section key={title} title={title} inCard>
           {content}
         </Section>
       ) : (

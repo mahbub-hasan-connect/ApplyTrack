@@ -8,7 +8,7 @@ import type { Dashboard } from '../api/types'
 import { Bar, Figure, Figures } from '../components/figures'
 import { Page } from '../components/Page'
 import { ToDoPanel } from '../components/ToDoPanel'
-import { LoadError, Loading } from '../components/ui'
+import { cardPadding, cardSx, LoadError, Loading } from '../components/ui'
 import { formatDayMonth, formatLongDay, formatRate, plural, today } from '../format'
 import { useLoad } from '../useLoad'
 
@@ -23,7 +23,7 @@ export function DashboardPage() {
 }
 
 const FirstVisit = () => (
-  <Box sx={{ borderTop: 1, borderColor: 'divider', py: { xs: 8, md: 15 } }}>
+  <Box sx={{ ...cardSx, px: 3, py: { xs: 8, md: 12 }, display: 'grid', justifyItems: 'center', textAlign: 'center' }}>
     <Typography variant="h2" sx={{ fontSize: 22, lineHeight: '28px' }}>
       Add your first application
     </Typography>
@@ -40,20 +40,20 @@ const Overview = ({ data: { total, active, metrics, toDo, weeks, statuses } }: {
   <>
     <Figures label="Summary">
       {[
-        <Figure key="total" label="Total" value={total} />,
-        <Figure key="submitted" label="Submitted" value={metrics.submitted} />,
-        <Figure key="rate" label="Response rate" value={formatRate(metrics.responseRate)} detail={`${metrics.responded} of ${metrics.submitted}`} />,
-        <Figure key="active" label="Active" value={active} />,
+        <Figure key="total" icon="briefcase" label="Total" value={total} />,
+        <Figure key="submitted" icon="send" color="status.Assessment" label="Submitted" value={metrics.submitted} />,
+        <Figure key="rate" icon="insights" color="status.Offer" label="Response rate" value={formatRate(metrics.responseRate)} detail={`${metrics.responded} of ${metrics.submitted}`} />,
+        <Figure key="active" icon="clock" color="status.Interview" label="Active" value={active} />,
       ]}
     </Figures>
-    <Box sx={{ pt: 5, pb: 4, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 7fr) minmax(0, 4fr)' }, gap: { xs: 6, lg: 9 }, alignItems: 'start' }}>
-      <section>
-        <Typography variant="h2" sx={{ mb: 1.5 }}>
+    <Box sx={{ pt: 2, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 7fr) minmax(0, 4fr)' }, gap: 2, alignItems: 'start' }}>
+      <Box component="section" sx={{ ...cardSx, p: cardPadding }}>
+        <Typography variant="h2" sx={{ mb: 1 }}>
           What to do
         </Typography>
         <ToDoPanel toDo={toDo} />
-      </section>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', lg: 'minmax(0, 1fr)' }, gap: 6 }}>
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', lg: 'minmax(0, 1fr)' }, gap: 2 }}>
         <WeekChart weeks={weeks} />
         <StatusChart statuses={statuses} />
       </Box>
@@ -67,7 +67,7 @@ const LABEL_SPACE = 28
 function WeekChart({ weeks }: { weeks: Dashboard['weeks'] }) {
   const highest = Math.max(1, ...weeks.map((week) => week.count))
   return (
-    <section>
+    <Box component="section" sx={{ ...cardSx, p: cardPadding }}>
       <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1.5 }}>
         <Typography variant="h2">Applications per week</Typography>
         <Typography variant="body2" sx={{ color: 'muted' }}>
@@ -86,7 +86,7 @@ function WeekChart({ weeks }: { weeks: Dashboard['weeks'] }) {
               <Box aria-hidden="true">
                 <Box sx={{ height: CHART_HEIGHT, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 0.75, fontSize: 13, borderBottom: 1, borderColor: 'divider' }}>
                   {count}
-                  <Box sx={{ width: 20, height: (count / highest) * (CHART_HEIGHT - LABEL_SPACE), borderRadius: '4px 4px 0 0', bgcolor: thisWeek ? 'primary.main' : 'bar' }} />
+                  <Box sx={{ width: 20, height: (count / highest) * (CHART_HEIGHT - LABEL_SPACE), borderRadius: '6px 6px 0 0', bgcolor: thisWeek ? 'primary.main' : 'bar' }} />
                 </Box>
                 <Box sx={{ mt: 1, fontSize: 12, lineHeight: '16px' }}>
                   {day}
@@ -98,14 +98,14 @@ function WeekChart({ weeks }: { weeks: Dashboard['weeks'] }) {
           )
         })}
       </Box>
-    </section>
+    </Box>
   )
 }
 
 function StatusChart({ statuses }: { statuses: Dashboard['statuses'] }) {
   const highest = Math.max(1, ...statuses.map((row) => row.count))
   return (
-    <section>
+    <Box component="section" sx={{ ...cardSx, p: cardPadding }}>
       <Typography variant="h2" sx={{ mb: 1.5 }}>
         By status
       </Typography>
@@ -122,6 +122,6 @@ function StatusChart({ statuses }: { statuses: Dashboard['statuses'] }) {
           </Box>
         ))}
       </Box>
-    </section>
+    </Box>
   )
 }

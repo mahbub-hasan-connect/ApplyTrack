@@ -10,7 +10,7 @@
       // Sets the theme before the first paint, so the page never flashes in the wrong one.
       // The key and attribute match the theme settings in src/theme.ts.
       try {
-        var mode = localStorage.getItem('applytrack.theme') || 'system'
+        var mode = localStorage.getItem('applytrack.theme') || 'light'
         var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
       } catch (e) {}

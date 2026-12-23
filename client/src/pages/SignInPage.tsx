@@ -30,7 +30,7 @@ export function SignInPage() {
   }
 
   return (
-    <AuthLayout title="Sign in">
+    <AuthLayout title="Sign in" text="Welcome back to your job search.">
       <Stack component="form" onSubmit={submit} spacing={2.5}>
         {expired && !error && <Alert severity="info">Your session has ended. Sign in again to continue.</Alert>}
         <TextField id="email" label="Email" type="email" autoComplete="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
