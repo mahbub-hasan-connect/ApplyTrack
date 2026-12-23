@@ -101,4 +101,16 @@ public sealed class WhatToDoTests
         application.AddInterview(new InterviewDetails { StartsAtUtc = new DateTime(2026, 12, 22, 19, 0, 0, DateTimeKind.Utc) });
         Assert.Single(WhatToDo.From([application], Today).Today);
     }
+
+    [Fact]
+    public void An_answered_offer_is_done()
+    {
+        var application = JobApplication.Create(
+            Guid.NewGuid(), new ApplicationDetails { Company = "Acme", Role = "Developer" }, ApplicationStatus.Offer, Today, null, Today);
+        application.SetOffer(new OfferDetails { MonthlySalary = 1, DecideBy = Today });
+        Assert.Single(WhatToDo.From([application], Today).Today);
+
+        application.AnswerOffer(OfferAnswer.Accepted, Today);
+        Assert.Empty(WhatToDo.From([application], Today).Today);
+    }
 }

@@ -1,11 +1,9 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
-import Link from '@mui/material/Link'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useId, useState, type ReactNode } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
 import { interviewsApi } from '../api/endpoints'
 import type { Interview, InterviewStatus } from '../api/types'
 import { formatWhen, isPast } from '../format'
@@ -14,22 +12,19 @@ import { DeleteDialog } from './dialogs'
 import { Icon } from './Icon'
 import { InterviewDialog } from './InterviewDialog'
 import { useToast } from './Toast'
-import { Section, TextBlock } from './ui'
+import { TextBlock } from './ui'
 
 interface Props {
   interview: Interview
   /** Runs after every change, to load the list again. */
   onChanged: () => Promise<void>
-  /** On the Interviews page: larger, with the company under the title. */
-  withCompany?: boolean
-  startOpen?: boolean
 }
 
-/** One interview: a short line that opens to show its link, notes, questions and buttons. */
-export function InterviewItem({ interview: i, onChanged, withCompany, startOpen = false }: Props) {
+/** One interview of an application: a short line that opens to show its link, notes, questions and buttons. */
+export function InterviewItem({ interview: i, onChanged }: Props) {
   const panelId = useId()
   const toast = useToast()
-  const [open, setOpen] = useState(startOpen)
+  const [open, setOpen] = useState(false)
   const [notes, setNotes] = useState(i.resultNotes ?? '')
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
 
@@ -50,8 +45,8 @@ export function InterviewItem({ interview: i, onChanged, withCompany, startOpen 
   const facts = [MODE_LABELS[i.mode], `${i.durationMinutes} minutes`, i.status !== 'Scheduled' && i.status.toLowerCase()].filter(Boolean).join(', ')
 
   return (
-    <Box component="article" sx={withCompany ? { borderTop: 1, borderColor: 'divider' } : {}}>
-      <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: withCompany ? 'flex-start' : 'center', gap: 2, py: withCompany ? 3 : 1 }}>
+    <Box component="article">
+      <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, py: 1 }}>
         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           {/* The button covers the whole line, so a press anywhere on it opens the interview. */}
           <ButtonBase
@@ -60,37 +55,16 @@ export function InterviewItem({ interview: i, onChanged, withCompany, startOpen 
             onClick={() => setOpen(!open)}
             sx={{ minHeight: 24, font: 'inherit', textAlign: 'left', '&::after': { content: '""', position: 'absolute', inset: 0 } }}
           >
-            <Typography variant={withCompany ? 'h2' : 'h3'} component={withCompany ? 'h2' : 'h3'}>
-              {ROUND_LABELS[i.round]}
-              {withCompany && i.round !== 'HrScreen' && ' interview'}
-            </Typography>
+            <Typography variant="h3">{ROUND_LABELS[i.round]}</Typography>
           </ButtonBase>
-          {withCompany ? (
-            <Link
-              component={RouterLink}
-              to={`/applications/${i.applicationId}`}
-              underline="none"
-              sx={{ position: 'relative', zIndex: 1, display: 'table', mt: 0.5, color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
-            >
-              {i.company}, {i.role}
-            </Link>
-          ) : (
-            <Typography variant="body2" sx={{ mt: 0.25, color: 'muted' }}>
-              {facts}
-            </Typography>
-          )}
+          <Typography variant="body2" sx={{ mt: 0.25, color: 'muted' }}>
+            {facts}
+          </Typography>
         </Box>
         <Box sx={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box sx={{ textAlign: 'right' }}>
-            <Typography variant={withCompany ? 'body1' : 'body2'} sx={withCompany ? { fontWeight: 500 } : { color: 'text.secondary' }}>
-              {formatWhen(i.startsAtUtc)}
-            </Typography>
-            {withCompany && (
-              <Typography variant="body2" sx={{ mt: 0.5, color: 'muted' }}>
-                {facts}
-              </Typography>
-            )}
-          </Box>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {formatWhen(i.startsAtUtc)}
+          </Typography>
           <Box sx={{ display: 'flex', color: 'muted', transform: open ? 'rotate(180deg)' : 'none' }}>
             <Icon name="down" />
           </Box>
@@ -98,8 +72,8 @@ export function InterviewItem({ interview: i, onChanged, withCompany, startOpen 
       </Box>
 
       {open && (
-        <Box id={panelId} sx={{ pb: withCompany ? 0 : 2 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, pb: withCompany ? 3.5 : 2 }}>
+        <Box id={panelId} sx={{ pb: 2 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, pb: 2 }}>
             {i.meetingUrl && (
               <Button href={i.meetingUrl} target="_blank" rel="noopener noreferrer" variant="contained">
                 Open meeting link
@@ -132,7 +106,7 @@ export function InterviewItem({ interview: i, onChanged, withCompany, startOpen 
             </Button>
           </Box>
 
-          <Parts sections={withCompany}>
+          <Parts>
             {[
               i.location && ['Location', <TextBlock key="l">{i.location}</TextBlock>],
               i.prepNotes && ['Prep notes', <TextBlock key="p">{i.prepNotes}</TextBlock>],
@@ -171,24 +145,17 @@ export function InterviewItem({ interview: i, onChanged, withCompany, startOpen 
 
 type Part = [title: string, content: ReactNode]
 
-/** The notes, as page sections on the Interviews page and as plain blocks inside an application. */
-const Parts = ({ sections, children }: { sections?: boolean; children: (Part | '' | null)[] }) =>
+const Parts = ({ children }: { children: (Part | '' | null)[] }) =>
   children
     .filter((part): part is Part => Boolean(part))
-    .map(([title, content]) =>
-      sections ? (
-        <Section key={title} title={title}>
-          {content}
-        </Section>
-      ) : (
-        <Box key={title} sx={{ mb: 2 }}>
-          <Typography variant="body2" sx={{ mb: 0.5, color: 'muted' }}>
-            {title}
-          </Typography>
-          {content}
-        </Box>
-      ),
-    )
+    .map(([title, content]) => (
+      <Box key={title} sx={{ mb: 2 }}>
+        <Typography variant="body2" sx={{ mb: 0.5, color: 'muted' }}>
+          {title}
+        </Typography>
+        {content}
+      </Box>
+    ))
 
 /** One question per line becomes a list. */
 const Questions = ({ text }: { text: string }) => (

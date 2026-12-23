@@ -134,6 +134,11 @@ public sealed record ChangeStatusRequest(
 /// <param name="AppliedOn">Apply date.</param>
 /// <param name="DeadlineOn">Last day to apply.</param>
 /// <param name="CvVersionName">Name of the CV version that was sent.</param>
+/// <param name="SalaryMin">Lowest monthly salary.</param>
+/// <param name="SalaryMax">Highest monthly salary.</param>
+/// <param name="Currency">Currency of the salary.</param>
+/// <param name="JobUrl">Link to the job post.</param>
+/// <param name="CreatedAtUtc">When it was added (UTC).</param>
 /// <param name="UpdatedAtUtc">Last change (UTC).</param>
 public sealed record ApplicationListItem(
     Guid Id,
@@ -148,6 +153,11 @@ public sealed record ApplicationListItem(
     DateOnly? AppliedOn,
     DateOnly? DeadlineOn,
     string? CvVersionName,
+    decimal? SalaryMin,
+    decimal? SalaryMax,
+    string Currency,
+    string? JobUrl,
+    DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc);
 
 /// <summary>One page of the applications list.</summary>

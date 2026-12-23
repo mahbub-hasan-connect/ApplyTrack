@@ -24,6 +24,14 @@ public sealed class OffersController(OfferService service) : ControllerBase
         CancellationToken cancellationToken) =>
         Ok(await service.SaveAsync(User.GetUserId(), applicationId, details, cancellationToken));
 
+    /// <summary>Records the answer to an offer.</summary>
+    [HttpPost("applications/{applicationId:guid}/offer/answer")]
+    public async Task<ActionResult<OfferResponse>> Answer(
+        Guid applicationId,
+        AnswerOfferRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await service.AnswerAsync(User.GetUserId(), applicationId, request.Answer, cancellationToken));
+
     /// <summary>Deletes the offer of an application.</summary>
     [HttpDelete("applications/{applicationId:guid}/offer")]
     public async Task<IActionResult> Delete(Guid applicationId, CancellationToken cancellationToken)

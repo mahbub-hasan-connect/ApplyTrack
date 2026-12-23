@@ -124,8 +124,8 @@ public sealed class ApplicationTests(ApiFixture api)
         var client = await api.NewUserAsync();
         var cv = await client.SendAsync<CvVersionResponse>(HttpMethod.Post, "/api/cv-versions", new SaveCvVersionRequest("CV 1", null));
 
-        await Add(New("Beta") with { Source = JobSource.Bdjobs, JobType = JobType.FullTime, WorkModel = WorkModel.Remote, AppliedOn = new(2026, 1, 3), DeadlineOn = new(2026, 2, 1) });
-        await Add(New("alpha") with { Role = "AI Developer Intern", Status = ApplicationStatus.Offer, Location = "Dhaka 100%", CvVersionId = cv.Id, AppliedOn = new(2026, 1, 1) });
+        await Add(New("Beta") with { Source = JobSource.Bdjobs, JobType = JobType.FullTime, WorkModel = WorkModel.Remote, AppliedOn = new(2026, 1, 3), DeadlineOn = new(2026, 2, 1), SalaryMin = 30_000 });
+        await Add(New("alpha") with { Role = "AI Developer Intern", Status = ApplicationStatus.Offer, Location = "Dhaka 100%", CvVersionId = cv.Id, AppliedOn = new(2026, 1, 1), SalaryMin = 20_000, SalaryMax = 40_000 });
         await Add(New("Gamma") with { RoleArea = RoleArea.Marketing, Status = ApplicationStatus.Saved, AppliedOn = null, Notes = "Ask for REMOTE days", DeadlineOn = new(2026, 1, 15), WorkModel = WorkModel.Hybrid });
 
         await Expect("", "Gamma", "alpha", "Beta");
@@ -137,6 +137,11 @@ public sealed class ApplicationTests(ApiFixture api)
         await Expect("?sort=deadline&dir=desc", "Beta", "Gamma", "alpha");
         await Expect("?sort=status&dir=asc", "Gamma", "Beta", "alpha");
         await Expect("?sort=status&dir=desc", "alpha", "Beta", "Gamma");
+        await Expect("?sort=role&dir=asc", "alpha", "Gamma", "Beta");
+        await Expect("?sort=salary&dir=asc", "Beta", "alpha", "Gamma");
+        await Expect("?sort=salary&dir=desc", "alpha", "Beta", "Gamma");
+        await Expect("?sort=added&dir=asc", "Beta", "alpha", "Gamma");
+        await Expect("?sort=added&dir=desc", "Gamma", "alpha", "Beta");
 
         await Expect("?q=ALPHA", "alpha");
         await Expect("?q=remote", "Gamma");

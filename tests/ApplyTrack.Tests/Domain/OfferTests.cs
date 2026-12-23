@@ -46,6 +46,26 @@ public sealed class OfferTests
     }
 
     [Fact]
+    public void Can_be_accepted_declined_and_taken_back()
+    {
+        var application = Offered();
+        Assert.Equal("Add the offer first.", Error(() => application.AnswerOffer(OfferAnswer.Accepted, Today)));
+
+        application.SetOffer(Details);
+        Assert.Equal((OfferAnswer.Pending, null), (application.Offer!.Answer, application.Offer.AnsweredOn));
+
+        application.AnswerOffer(OfferAnswer.Accepted, Today);
+        application.SetOffer(Details with { MonthlySalary = 70_000 });
+        Assert.Equal((OfferAnswer.Accepted, Today), (application.Offer.Answer, application.Offer.AnsweredOn));
+
+        application.AnswerOffer(OfferAnswer.Pending, Today);
+        Assert.Equal((OfferAnswer.Pending, null), (application.Offer.Answer, application.Offer.AnsweredOn));
+
+        application.ChangeStatus(ApplicationStatus.Withdrawn, null, null, null, Today);
+        Assert.StartsWith("Only an offer", Error(() => application.AnswerOffer(OfferAnswer.Declined, Today)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Refuses_no_salary_negative_amounts_and_unknown_currencies()
     {
         Assert.Equal("Monthly salary is required.", Error(() => Offered().SetOffer(Details with { MonthlySalary = 0 })));

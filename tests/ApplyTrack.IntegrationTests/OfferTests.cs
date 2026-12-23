@@ -41,6 +41,11 @@ public sealed class OfferTests(ApiFixture api)
         Assert.Equal((970_000, true, false), (offers[1].YearlyTotal, offers[1].HasPaidLeave, offers[1].HasLunch));
         Assert.Equal(970_000, (await client.ReadAsync<ApplicationResponse>(url)).Offer!.YearlyTotal);
 
+        Assert.Equal((OfferAnswer.Pending, ApplicationStatus.Offer), (offers[1].Answer, offers[1].Steps[^1].Status));
+        var accepted = await client.SendAsync<OfferResponse>(HttpMethod.Post, $"{url}/offer/answer", new AnswerOfferRequest(OfferAnswer.Accepted));
+        Assert.Equal((OfferAnswer.Accepted, false), (accepted.Answer, accepted.AnsweredOn is null));
+        Assert.Equal(OfferAnswer.Accepted, (await client.ReadAsync<ApplicationResponse>(url)).Offer!.Answer);
+
         await client.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"{url}/offer");
         await client.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Delete, secondUrl);
         Assert.Empty(await client.ReadAsync<List<OfferResponse>>("/api/offers"));
@@ -56,6 +61,7 @@ public sealed class OfferTests(ApiFixture api)
 
         await other.ExpectAsync(HttpStatusCode.NotFound, HttpMethod.Put, $"{url}/offer", Details);
         await other.ExpectAsync(HttpStatusCode.NotFound, HttpMethod.Delete, $"{url}/offer");
+        await other.ExpectAsync(HttpStatusCode.NotFound, HttpMethod.Post, $"{url}/offer/answer", new AnswerOfferRequest(OfferAnswer.Accepted));
         Assert.Empty(await other.ReadAsync<List<OfferResponse>>("/api/offers"));
         Assert.Single(await owner.ReadAsync<List<OfferResponse>>("/api/offers"));
     }

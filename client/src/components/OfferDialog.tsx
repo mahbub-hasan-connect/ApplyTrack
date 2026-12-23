@@ -1,24 +1,32 @@
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import { useState, type ChangeEvent } from 'react'
-import { offersApi } from '../api/endpoints'
+import { applicationsApi, offersApi } from '../api/endpoints'
 import type { Offer } from '../api/types'
 import { toNumber } from '../format'
 import { BENEFITS, CURRENCIES, sameOptions } from '../labels'
+import { ApplicationPicker, type PickedApplication } from './ApplicationPicker'
 import { CheckField } from './CheckField'
 import { FormDialog } from './dialogs'
 import { SelectField } from './SelectField'
 import { TwoColumns } from './ui'
 
 interface Props {
-  applicationId: string
+  /** Leave it out to let the form ask for one of the choices. */
+  applicationId?: string
+  choices?: PickedApplication[]
   offer: Offer | null
   onClose: () => void
   onSaved: () => Promise<void>
 }
 
 /** Adds or edits the offer of an application. */
-export function OfferDialog({ applicationId, offer, onClose, onSaved }: Props) {
+export function OfferDialog({ applicationId: given, choices = [], offer, onClose, onSaved }: Props) {
+  const [applicationId, setApplicationId] = useState(given ?? '')
+  // An application that is not in Offer yet moves there first, once.
+  const [movedId, setMovedId] = useState<string | null>(null)
+  const picked = choices.find((choice) => choice.id === applicationId)
+  const mustMove = picked !== undefined && picked.status !== 'Offer' && movedId !== picked.id
   const [v, setV] = useState({
     monthlySalary: offer?.monthlySalary.toString() ?? '',
     yearlyBonus: offer?.yearlyBonus.toString() ?? '',
@@ -40,6 +48,10 @@ export function OfferDialog({ applicationId, offer, onClose, onSaved }: Props) {
     const yearlyBonus = toNumber(v.yearlyBonus) ?? 0
     if (Number.isNaN(monthlySalary) || Number.isNaN(yearlyBonus)) throw new Error('Salary and bonus must be numbers.')
 
+    if (mustMove) {
+      await applicationsApi.changeStatus(applicationId, { status: 'Offer' })
+      setMovedId(applicationId)
+    }
     const has = (name: (typeof BENEFITS)[number][0]) => benefits.includes(name)
     await offersApi.save(applicationId, {
       monthlySalary,
@@ -62,8 +74,9 @@ export function OfferDialog({ applicationId, offer, onClose, onSaved }: Props) {
 
   return (
     <FormDialog title={offer ? 'Edit offer' : 'Add offer'} submitLabel="Save" wide onSubmit={save} onClose={onClose}>
+      {!given && <ApplicationPicker choices={choices} value={applicationId} onChange={setApplicationId} helperText={mustMove ? `Saving moves it from ${picked.status} to Offer.` : undefined} />}
       <TwoColumns>
-        <TextField id="monthlySalary" name="monthlySalary" label="Monthly salary" required autoFocus value={v.monthlySalary} onChange={set} slotProps={{ htmlInput: { inputMode: 'decimal', maxLength: 16 } }} />
+        <TextField id="monthlySalary" name="monthlySalary" label="Monthly salary" required autoFocus={given !== undefined} value={v.monthlySalary} onChange={set} slotProps={{ htmlInput: { inputMode: 'decimal', maxLength: 16 } }} />
         <SelectField name="currency" label="Currency" options={sameOptions(CURRENCIES)} value={v.currency} onChange={set} />
         <TextField
           id="yearlyBonus"

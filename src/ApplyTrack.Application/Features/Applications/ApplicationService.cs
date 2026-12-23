@@ -30,7 +30,7 @@ public sealed class ApplicationService(
             .Select(a => new ApplicationListItem(
                 a.Id, a.Company, a.Role, a.Status, a.Source, a.JobType, a.WorkModel, a.RoleArea, a.Location, a.AppliedOn, a.DeadlineOn,
                 a.CvVersionId is { } cvId ? cvNames.GetValueOrDefault(cvId) : null,
-                a.UpdatedAtUtc))
+                a.SalaryMin, a.SalaryMax, a.Currency, a.JobUrl, a.CreatedAtUtc, a.UpdatedAtUtc))
             .ToList();
 
         return new ApplicationListResponse(rows, total, query.Page, query.PageSize, roleAreas);

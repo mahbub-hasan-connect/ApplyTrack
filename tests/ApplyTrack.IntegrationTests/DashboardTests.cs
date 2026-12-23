@@ -27,11 +27,14 @@ public sealed class DashboardTests(ApiFixture api)
 
         var dashboard = await owner.ReadAsync<DashboardResponse>("/api/dashboard");
         Assert.Equal((1, 1, 1, 100m), (dashboard.Total, dashboard.Active, dashboard.Metrics.Submitted, dashboard.Metrics.ResponseRate));
-        Assert.Equal((7, 8, 1), (dashboard.Statuses.Count, dashboard.Weeks.Count, dashboard.Weeks[^1].Count));
+        Assert.Equal((7, 8, 1), (dashboard.Statuses.Count, dashboard.Weeks.Count, dashboard.Weeks[^1].Applied));
         Assert.Equal((ToDoKind.FollowUp, "Follow up with Acme"), (dashboard.ToDo.Today[0].Kind, dashboard.ToDo.Today[0].Title));
 
         var insights = await owner.ReadAsync<InsightsResponse>("/api/insights");
         Assert.Equal((JobSource.Bdjobs, 1), (Assert.Single(insights.Sources).Source, insights.Overall.Interviewed));
+
+        Assert.Equal((1, 0, 0, 0), (insights.Total, insights.RejectedAfterInterview, insights.Waiting.Count, insights.UsualDaysToAnswer));
+        Assert.Equal((1, 1, 1, 1), (insights.Weeks[^1].Added, insights.Weeks[^1].Applied, insights.Weeks[^1].Answered, insights.Weeks[^1].Interviewed));
 
         var empty = await other.ReadAsync<DashboardResponse>("/api/dashboard");
         Assert.Equal((0, null), (empty.Total, empty.Metrics.ResponseRate));

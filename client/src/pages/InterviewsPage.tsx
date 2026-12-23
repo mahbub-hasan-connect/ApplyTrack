@@ -1,16 +1,20 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import TextField from '@mui/material/TextField'
+import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
-import { interviewsApi, starStoriesApi } from '../api/endpoints'
-import type { StarStory } from '../api/types'
-import { DeleteDialog, FormDialog } from '../components/dialogs'
-import { InterviewItem } from '../components/InterviewItem'
+import { boardApi, interviewsApi } from '../api/endpoints'
+import type { Interview } from '../api/types'
+import { Icon } from '../components/Icon'
+import { InterviewMenu, MainButton, PrepButton, canComplete, roundAndRole, useInterviewActions, type InterviewActions } from '../components/interviewActions'
+import { InterviewCalendar, Place, WithIcon, dayOf } from '../components/InterviewCalendar'
+import { InterviewDialog } from '../components/InterviewDialog'
 import { Page } from '../components/Page'
-import { Tabs } from '../components/Tabs'
-import { EmptyState, LoadError, Loading, TextBlock, TwoColumns } from '../components/ui'
+import { Stories } from '../components/Stories'
+import { Card, CompanyMark, EmptyState, LoadError, Loading, Switch } from '../components/ui'
+import { addDays, formatDayMonth, formatTimeRange, today } from '../format'
 import { useLoad } from '../useLoad'
 
 const VIEWS = [
@@ -19,157 +23,167 @@ const VIEWS = [
   ['stories', 'STAR stories'],
 ] as const
 
-type View = (typeof VIEWS)[number][0]
+const MODES = [
+  ['list', 'List', 'applications'],
+  ['calendar', 'Calendar', 'interviews'],
+] as const
 
-/** Upcoming interviews, past ones, and the stories to tell in them. */
+/** Everything the page shows: all interviews, the earliest first, and the jobs they can belong to. */
+async function load() {
+  const [upcoming, past, columns] = await Promise.all([interviewsApi.list('upcoming'), interviewsApi.list('past'), boardApi.get()])
+  const interviews = [...upcoming, ...past].sort((a, b) => a.startsAtUtc.localeCompare(b.startsAtUtc))
+  const cards = columns.flatMap((column) => column.cards)
+  return {
+    interviews,
+    choices: cards.filter((card) => ['Applied', 'Assessment', 'Interview', 'Offer'].includes(card.status)),
+    dueDays: cards.flatMap((card) => (card.status === 'Saved' ? (card.deadlineOn ?? []) : card.status === 'Offer' && card.offer?.answer === 'Pending' ? (card.offer.decideBy ?? []) : [])),
+  }
+}
+
+/** Upcoming interviews as a list or a calendar, past ones, and the stories to tell in them. */
 export function InterviewsPage() {
+  const { data, error, reload } = useLoad(load, [])
+  const actions = useInterviewActions(reload)
+  // The day a new interview starts with, while its form is open.
+  const [adding, setAdding] = useState<{ date?: string } | null>(null)
   const [params, setParams] = useSearchParams()
+  const phone = !useMediaQuery((theme) => theme.breakpoints.up('md'), { noSsr: true })
   const view = VIEWS.find(([value]) => value === params.get('view'))?.[0] ?? 'upcoming'
+  const mode = MODES.find(([value]) => value === params.get('show'))?.[0] ?? (phone ? 'list' : 'calendar')
+
+  // An interview stays under Upcoming until its result is written down.
+  const upcoming = data?.interviews.filter((i) => i.status === 'Scheduled') ?? []
+  const past = data?.interviews.filter((i) => i.status !== 'Scheduled').reverse() ?? []
+
+  const tools = (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 1 }}>
+      <Switch label="View" options={VIEWS} value={view} onChange={(value) => setParams(value === 'upcoming' ? {} : { view: value })} />
+      {view === 'upcoming' && <Switch label="Show as" options={MODES} value={mode} onChange={(value) => setParams({ show: value }, { replace: true })} />}
+    </Box>
+  )
+
+  const add = (date?: string) => setAdding({ date })
 
   return (
-    <Page title="Interviews" tools={<Tabs<View> label="View" options={VIEWS} value={view} onChange={(value) => setParams(value === 'upcoming' ? {} : { view: value })} />}>
-      <Box sx={{ maxWidth: 880 }}>
-        {view === 'stories' ? <Stories /> : <InterviewList key={view} when={view} />}
-      </Box>
+    <Page title="Interviews" subtitle={data ? summary(upcoming) : ' '} tools={tools}>
+      {view === 'stories' ? (
+        <Stories />
+      ) : error ? (
+        <LoadError message={error} onRetry={reload} />
+      ) : !data ? (
+        <Loading />
+      ) : view === 'past' ? (
+        past.length === 0 ? (
+          <EmptyState title="No past interviews" text="An interview moves here when you mark it as completed or cancelled." />
+        ) : (
+          <Groups groups={groupBy(past, monthOf)} actions={actions} />
+        )
+      ) : mode === 'calendar' ? (
+        <InterviewCalendar interviews={data.interviews} dueDays={data.dueDays} actions={actions} onAdd={add} />
+      ) : upcoming.length === 0 ? (
+        <EmptyState
+          title="No upcoming interviews"
+          text="Add one when a company invites you."
+          action={
+            <Button variant="contained" startIcon={<Icon name="add" />} onClick={() => add()}>
+              Add interview
+            </Button>
+          }
+        />
+      ) : (
+        <Groups groups={groupBy(upcoming, timeOf)} actions={actions} onAdd={() => add()} />
+      )}
+      {adding && data && <InterviewDialog choices={data.choices} date={adding.date} onClose={() => setAdding(null)} onSaved={reload} />}
+      {actions.dialog}
     </Page>
   )
 }
 
-function InterviewList({ when }: { when: 'upcoming' | 'past' }) {
-  const { data, error, reload } = useLoad(() => interviewsApi.list(when), [when])
+/** The part of the coming time an interview falls in. A week starts on Sunday. */
+function timeOf(i: Interview) {
+  const day = dayOf(i)
+  const nextSunday = addDays(today(), 7 - new Date(today()).getUTCDay())
+  if (day < today()) return 'Waiting for a result'
+  if (day === today()) return 'Today'
+  if (day < nextSunday) return 'This week'
+  return day < addDays(nextSunday, 7) ? 'Next week' : 'Later'
+}
 
-  if (error) return <LoadError message={error} onRetry={reload} />
-  if (!data) return <Loading />
-  if (data.length === 0) {
-    return (
-      <EmptyState
-        title={when === 'upcoming' ? 'No upcoming interviews' : 'No past interviews'}
-        text="Open an application and choose Add interview."
-        action={
-          <Button component={RouterLink} to="/applications" variant="outlined" color="inherit">
-            Go to applications
-          </Button>
+const monthOf = (i: Interview) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(dayOf(i)))
+
+function groupBy(interviews: Interview[], nameOf: (i: Interview) => string) {
+  const names = [...new Set(interviews.map(nameOf))]
+  return names.map((name) => ({ name, interviews: interviews.filter((i) => nameOf(i) === name) }))
+}
+
+/** "2 today, 2 more next week" */
+function summary(upcoming: Interview[]) {
+  const parts = groupBy(upcoming, timeOf).map(({ name, interviews }, index) => `${interviews.length}${index > 0 && name !== 'Today' ? ' more' : ''} ${name.toLowerCase()}`)
+  return parts.length === 0 ? 'No interview planned' : parts.join(', ')
+}
+
+const Groups = ({ groups, actions, onAdd }: { groups: { name: string; interviews: Interview[] }[]; actions: InterviewActions; onAdd?: () => void }) => (
+  <Box sx={{ display: 'grid', gap: 2 }}>
+    {groups.map(({ name, interviews }, index) => (
+      <Card
+        key={name}
+        title={name}
+        flush
+        aside={
+          index === 0 &&
+          onAdd && (
+            <Button size="small" variant="contained" startIcon={<Icon name="add" size={16} />} onClick={onAdd}>
+              Add interview
+            </Button>
+          )
         }
-      />
-    )
-  }
-  // The next interview is the one to prepare for, so it starts open.
-  return data.map((interview, index) => (
-    <InterviewItem key={interview.id} interview={interview} withCompany startOpen={when === 'upcoming' && index === 0} onChanged={reload} />
-  ))
-}
+      >
+        {interviews.map((i) => (
+          <Row key={i.id} interview={i} actions={actions} />
+        ))}
+      </Card>
+    ))}
+  </Box>
+)
 
-const PARTS = [
-  ['situation', 'Situation', 'What was going on?'],
-  ['task', 'Task', 'What did you have to do?'],
-  ['action', 'Action', 'What did you do?'],
-  ['result', 'Result', 'What came out of it?'],
-] as const
-
-function Stories() {
-  const { data, error, reload } = useLoad(starStoriesApi.list, [])
-  const [editing, setEditing] = useState<StarStory | 'new' | null>(null)
-  const [deleting, setDeleting] = useState<StarStory | null>(null)
-
-  if (error) return <LoadError message={error} onRetry={reload} />
-  if (!data) return <Loading />
-
-  const addButton = (
-    <Button variant="outlined" color="inherit" onClick={() => setEditing('new')}>
-      Add story
-    </Button>
-  )
-
+function Row({ interview: i, actions }: { interview: Interview; actions: InterviewActions }) {
+  const [day, month] = formatDayMonth(dayOf(i)).split(' ')
   return (
-    <>
-      {data.length === 0 ? (
-        <EmptyState
-          title="No stories yet"
-          text={'Prepare answers for "Tell me about a time when" questions: the situation, your task, your action and the result.'}
-          action={addButton}
-        />
-      ) : (
-        <Box sx={{ pb: 2.5 }}>{addButton}</Box>
-      )}
-      {data.map((story) => (
-        <Box component="article" key={story.id} sx={{ py: 3, borderTop: 1, borderColor: 'divider' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
-            <Typography variant="h2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              {story.title}
-            </Typography>
-            <Box sx={{ display: 'flex', flex: 'none', mr: -1.5 }}>
-              <Button color="inherit" aria-label={`Edit ${story.title}`} onClick={() => setEditing(story)}>
-                Edit
-              </Button>
-              <Button color="inherit" aria-label={`Delete ${story.title}`} onClick={() => setDeleting(story)}>
-                Delete
-              </Button>
-            </Box>
-          </Box>
-          <Box sx={{ mt: 1.5 }}>
-            <TwoColumns>
-              {PARTS.filter(([name]) => story[name]).map(([name, label]) => (
-                <div key={name}>
-                  <Typography variant="body2" sx={{ mb: 0.5, color: 'muted' }}>
-                    {label}
-                  </Typography>
-                  <TextBlock>{story[name]}</TextBlock>
-                </div>
-              ))}
-            </TwoColumns>
-          </Box>
-        </Box>
-      ))}
-
-      {editing && <StoryDialog story={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={reload} />}
-      {deleting && (
-        <DeleteDialog
-          title={`Delete "${deleting.title}"?`}
-          text="This cannot be undone."
-          onClose={() => setDeleting(null)}
-          onDelete={async () => {
-            await starStoriesApi.remove(deleting.id)
-            await reload()
-          }}
-        />
-      )}
-    </>
-  )
-}
-
-function StoryDialog({ story, onClose, onSaved }: { story: StarStory | null; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [v, setV] = useState({
-    title: story?.title ?? '',
-    situation: story?.situation ?? '',
-    task: story?.task ?? '',
-    action: story?.action ?? '',
-    result: story?.result ?? '',
-  })
-  return (
-    <FormDialog
-      title={story ? 'Edit story' : 'Add story'}
-      submitLabel="Save"
-      wide
-      onClose={onClose}
-      onSubmit={async () => {
-        await (story ? starStoriesApi.update(story.id, v) : starStoriesApi.add(v))
-        await onSaved()
-      }}
+    <Box
+      component="article"
+      sx={{ display: 'grid', gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', md: 'auto minmax(0, 1fr) minmax(0, 260px) auto' }, alignItems: 'center', gap: { xs: 1.5, md: 2 }, px: { xs: 2, md: 2.5 }, py: 2, borderTop: 1, borderColor: 'divider' }}
     >
-      <TextField id="storyTitle" label="Title" required autoFocus value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} slotProps={{ htmlInput: { maxLength: 120 } }} />
-      {PARTS.map(([name, label, hint]) => (
-        <TextField
-          key={name}
-          id={name}
-          label={label}
-          placeholder={hint}
-          multiline
-          minRows={2}
-          value={v[name]}
-          onChange={(e) => setV({ ...v, [name]: e.target.value })}
-          slotProps={{ htmlInput: { maxLength: 2000 } }}
-        />
-      ))}
-    </FormDialog>
+      <Box sx={{ width: 62, py: 0.75, borderRadius: '10px', textAlign: 'center', color: 'tint.text', bgcolor: 'tint.bg' }}>
+        <Box sx={{ fontSize: 13, lineHeight: '18px' }}>{month}</Box>
+        <Box sx={{ fontSize: 19, lineHeight: '24px', fontWeight: 700 }}>{day}</Box>
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+        <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+          <CompanyMark company={i.company} size={40} />
+        </Box>
+        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Typography variant="h3">
+            <Link component={RouterLink} to={`/applications/${i.applicationId}`} underline="hover" sx={{ color: 'inherit' }}>
+              {i.company}
+            </Link>
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {roundAndRole(i)}
+          </Typography>
+        </Box>
+      </Box>
+      <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' }, display: 'grid', gap: 0.5, fontSize: 14, color: 'text.secondary' }}>
+        <WithIcon icon="clock">
+          {formatTimeRange(i.startsAtUtc, i.durationMinutes)}
+          {i.status !== 'Scheduled' && `, ${i.status.toLowerCase()}`}
+        </WithIcon>
+        <Place interview={i} short />
+      </Box>
+      <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' }, display: 'flex', alignItems: 'center', justifyContent: { md: 'flex-end' }, gap: 1, minWidth: { md: 236 } }}>
+        <MainButton interview={i} actions={actions} />
+        {i.status === 'Scheduled' && !canComplete(i) && <PrepButton interview={i} actions={actions} />}
+        <InterviewMenu interview={i} actions={actions} />
+      </Box>
+    </Box>
   )
 }

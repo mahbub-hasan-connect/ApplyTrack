@@ -19,7 +19,16 @@ public enum ApplicationSort
     Company,
 
     /// <summary>Status, in board order.</summary>
-    Status
+    Status,
+
+    /// <summary>Job title.</summary>
+    Role,
+
+    /// <summary>Highest monthly salary, one currency after the other.</summary>
+    Salary,
+
+    /// <summary>The time it was added.</summary>
+    Added
 }
 
 /// <summary>Sort direction.</summary>

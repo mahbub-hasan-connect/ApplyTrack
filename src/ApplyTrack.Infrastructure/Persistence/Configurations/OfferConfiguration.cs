@@ -12,6 +12,7 @@ internal sealed class OfferConfiguration : IEntityTypeConfiguration<Offer>
         builder.ToTable("Offers");
 
         builder.Property(o => o.Currency).HasMaxLength(3).IsFixedLength().IsUnicode(false);
+        builder.Property(o => o.Answer).HasConversion<string>().HasMaxLength(20);
         builder.Property(o => o.Pros).HasMaxLength(Offer.TextMaxLength);
         builder.Property(o => o.Cons).HasMaxLength(Offer.TextMaxLength);
     }

@@ -2,9 +2,12 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
+import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import type { ApplicationStatus } from '../api/types'
+import { Icon, type IconName } from './Icon'
 
 // Small building blocks used by many pages.
 
@@ -22,19 +25,121 @@ export const StatusDot = ({ status }: { status: ApplicationStatus }) => (
   <Box component="span" sx={{ flex: 'none', width: 8, height: 8, borderRadius: '50%', bgcolor: `status.${status}` }} />
 )
 
-/** The soft shadow under every card. */
-export const CARD_SHADOW = '0 1px 2px rgba(16, 32, 96, 0.04), 0 6px 18px rgba(16, 32, 96, 0.05)'
+/** The status in a pale pill of its own colour. */
+export const StatusPill = ({ status }: { status: ApplicationStatus }) => (
+  <Pill color={`statusSoft.${status}`}>
+    <StatusDot status={status} />
+    {status}
+  </Pill>
+)
 
-/** The first letter of a company on a square in the colour of the status. */
-export const CompanyMark = ({ company, status }: { company: string; status: ApplicationStatus }) => (
-  <Box
-    component="span"
-    aria-hidden="true"
-    sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: 40, height: 40, borderRadius: '12px', fontSize: 17, fontWeight: 600, color: 'text.primary', bgcolor: `color-mix(in srgb, var(--mui-palette-status-${status}) 18%, var(--mui-palette-card))` }}
-  >
-    {[...company][0].toUpperCase()}
+/** A short text on a pale round background. The colour is a name from the theme with "bg" and "text". */
+export const Pill = ({ color, children }: { color: string; children: ReactNode }) => (
+  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, height: 26, px: 1.25, borderRadius: 99, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: `${color}.text`, bgcolor: `${color}.bg` }}>
+    {children}
   </Box>
 )
+
+/** A small grey-blue label, such as "Remote". */
+export const Chip = ({ children }: { children: ReactNode }) => (
+  <Box component="span" sx={{ px: 0.75, borderRadius: '5px', fontSize: 12, lineHeight: '18px', fontWeight: 500, whiteSpace: 'nowrap', color: 'text.secondary', bgcolor: 'raise' }}>
+    {children}
+  </Box>
+)
+
+export const cardSx = { bgcolor: 'card', border: 1, borderColor: 'divider', borderRadius: '16px', boxShadow: '0 2px 10px rgba(37, 70, 150, 0.05)' } as const
+
+/** A white card, with a title when it has one. */
+export function Card({ title, icon, subtitle, aside, flush, children }: { title?: string; icon?: IconName; subtitle?: string; aside?: ReactNode; /** The content reaches the edges, like a table. */ flush?: boolean; children: ReactNode }) {
+  return (
+    <Box component="section" aria-label={title} sx={{ ...cardSx, minWidth: 0, p: { xs: 2, md: 2.5 }, ...(flush && { px: { xs: 0, md: 0 }, pb: { xs: 0, md: 0 } }) }}>
+      {title && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 34, mb: flush ? 1 : 1.5, ...(flush && { px: { xs: 2, md: 2.5 } }) }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+            {icon && (
+              <Box component="span" sx={{ display: 'flex', color: 'primary.main' }}>
+                <Icon name={icon} size={19} />
+              </Box>
+            )}
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h2">{title}</Typography>
+              {subtitle && (
+                <Typography variant="body2" sx={{ color: 'muted' }}>
+                  {subtitle}
+                </Typography>
+              )}
+            </Box>
+          </Box>
+          {aside}
+        </Box>
+      )}
+      {children}
+    </Box>
+  )
+}
+
+const TILE_COLORS = ['blue', 'orange', 'teal', 'purple', 'green', 'pink'] as const
+
+/** The first letter of a company on a pale square. A company always has the same colour. */
+export function CompanyMark({ company, size = 26 }: { company: string; size?: number }) {
+  const letters = [...company.trim()]
+  const color = TILE_COLORS[letters.reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)!) % 9973, 7) % TILE_COLORS.length]
+  return (
+    <Box
+      component="span"
+      aria-hidden="true"
+      sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: `${Math.round(size / 3.4)}px`, fontSize: Math.round(size * 0.44), fontWeight: 700, color: `tile.${color}.text`, bgcolor: `tile.${color}.bg` }}
+    >
+      {(letters[0] ?? '?').toUpperCase()}
+    </Box>
+  )
+}
+
+/** A link to an application whose clickable area is the nearest box with "position: relative". */
+export const CoverLink = ({ id, children }: { id: string; children: ReactNode }) => (
+  <Link
+    component={RouterLink}
+    to={`/applications/${id}`}
+    draggable={false}
+    underline="none"
+    sx={{ fontWeight: 600, color: 'text.primary', overflowWrap: 'anywhere', '&:hover': { color: 'tint.text' }, '&::after': { content: '""', position: 'absolute', inset: 0, borderRadius: '11px' }, '&:focus-visible': { outline: 'none' }, '&:focus-visible::after': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }}
+  >
+    {children}
+  </Link>
+)
+
+/** A few choices side by side, where one is active. */
+export function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [value: T, text: string, icon?: IconName])[]; onChange: (value: T) => void }) {
+  return (
+    <Box role="group" aria-label={label} sx={{ display: 'inline-flex', flex: 'none', maxWidth: '100%', p: '3px', borderRadius: '10px', bgcolor: 'column', overflowX: 'auto', scrollbarWidth: 'none' }}>
+      {options.map(([option, text, icon]) => (
+        <Button
+          key={option}
+          color="inherit"
+          size="small"
+          aria-pressed={option === value}
+          onClick={() => onChange(option)}
+          startIcon={icon && <Icon name={icon} size={15} />}
+          sx={[{
+            flex: 'none',
+            minWidth: 0,
+            height: { xs: 38, md: 32 },
+            color: option === value ? 'tint.text' : 'text.secondary',
+            bgcolor: option === value ? 'card' : 'transparent',
+            boxShadow: option === value ? '0 1px 3px rgba(20, 40, 90, 0.14)' : 'none',
+            '&:hover': { bgcolor: option === value ? 'card' : 'raise' },
+            '&:focus-visible': { outlineOffset: -2 },
+          },
+            // In the dark a card is hardly lighter than the switch, so the chosen one is blue.
+            (theme) => theme.applyStyles('dark', option === value ? { backgroundColor: theme.vars!.palette.tint.bg, '&:hover': { backgroundColor: theme.vars!.palette.tint.bg } } : {}),
+          ]}
+        >
+          {text}
+        </Button>
+      ))}
+    </Box>
+  )
+}
 
 /** A titled part of a page: the title on the left, the content on the right, a thin line above. */
 export function Section({ title, first, children }: { title: string; first?: boolean; children: ReactNode }) {

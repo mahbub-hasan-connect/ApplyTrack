@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
+import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -21,8 +22,8 @@ const INTERVIEWS: NavItem = { label: 'Interviews', to: '/interviews', icon: 'int
 const OFFERS: NavItem = { label: 'Offers', to: '/offers', icon: 'offers' }
 const INSIGHTS: NavItem = { label: 'Insights', to: '/insights', icon: 'insights' }
 
-const SIDEBAR = [DASHBOARD, BOARD, APPLICATIONS, INTERVIEWS, OFFERS, INSIGHTS]
-const BOTTOM_BAR = [DASHBOARD, BOARD, ADD, APPLICATIONS]
+const SIDEBAR = [DASHBOARD, APPLICATIONS, BOARD, INTERVIEWS, OFFERS, INSIGHTS]
+const BOTTOM_BAR = [DASHBOARD, APPLICATIONS, ADD, BOARD]
 const MORE = [INTERVIEWS, OFFERS, INSIGHTS, { label: 'Settings', to: '/settings' }]
 
 /** The frame around every signed-in page: a sidebar on wide screens, a bottom bar on phones. */
@@ -47,14 +48,15 @@ export function Sidebar() {
       sx={{
         display: { xs: 'none', md: 'flex' },
         flexDirection: 'column',
-        gap: 3.5,
-        width: 224,
+        gap: 3,
+        width: 204,
         flex: 'none',
         height: '100vh',
         position: 'sticky',
         top: 0,
-        px: 1.5,
-        py: 3.5,
+        px: 1.75,
+        py: 3,
+        overflowY: 'auto',
         bgcolor: 'side',
         borderRight: 1,
         borderColor: 'divider',
@@ -73,14 +75,16 @@ export function Sidebar() {
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
-              height: 36,
+              gap: 1.5,
+              height: 42,
               px: 1.5,
+              flex: 'none',
               borderRadius: 1,
               color: 'text.secondary',
               textDecoration: 'none',
-              '&:hover, &.active': { bgcolor: 'raise' },
-              '&.active': { color: 'text.primary', fontWeight: 500 },
+              '&:hover': { bgcolor: 'raise' },
+              '&.active': { bgcolor: 'tint.bg', color: 'tint.text', fontWeight: 600 },
+              '&:focus-visible': { outlineOffset: -2 },
             }}
           >
             <Icon name={item.icon} />
@@ -88,9 +92,30 @@ export function Sidebar() {
           </Box>
         ))}
       </Box>
+      {/* A low window has no room for it. */}
+      <Box sx={{ mt: 'auto', flex: 'none', p: '14px 12px 16px', borderRadius: '14px', bgcolor: 'tint.bg', textAlign: 'center', '@media (max-height: 539px)': { display: 'none' } }}>
+        <Rocket />
+        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
+          Stay on track!
+        </Typography>
+        <Typography sx={{ mt: 0.5, fontSize: 13, lineHeight: '18px', color: 'text.secondary' }}>Your next opportunity is closer than you think.</Typography>
+      </Box>
     </Box>
   )
 }
+
+const Rocket = () => (
+  <svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true">
+    <g transform="rotate(42 32 32)">
+      <path d="M32 4c9 8 11 19 11 28l-4 12H25l-4-12C21 23 23 12 32 4z" fill="#3b82f6" />
+      <path d="M32 4c-9 8-11 19-11 28l4 12h7z" fill="#60a5fa" />
+      <path d="M21 30l-8 9v9l12-6zM43 30l8 9v9l-12-6z" fill="#1d4fd0" />
+      <circle cx="32" cy="23" r="5.5" fill="#fff" />
+      <circle cx="32" cy="23" r="3" fill="#1d4fd0" />
+      <path d="M27 47h10l-5 13z" fill="#fbbf24" />
+    </g>
+  </svg>
+)
 
 const tabSx = {
   minHeight: 52,
@@ -108,7 +133,7 @@ const tabSx = {
   color: 'text.secondary',
   textDecoration: 'none',
   cursor: 'pointer',
-  '&[aria-current=page]': { color: 'text.primary', fontWeight: 500 },
+  '&[aria-current=page]': { color: 'tint.text', fontWeight: 600 },
 } as const
 
 function BottomBar() {
@@ -134,7 +159,7 @@ function BottomBar() {
         px: 0.5,
         py: 0.75,
         pb: 'calc(6px + env(safe-area-inset-bottom))',
-        bgcolor: 'background.default',
+        bgcolor: 'side',
         borderTop: 1,
         borderColor: 'divider',
       }}

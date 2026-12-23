@@ -325,6 +325,22 @@ public sealed class JobApplication : BaseEntity
         Offer = new Offer(details);
     }
 
+    /// <summary>Records what the user said to the offer. Pending takes the answer back.</summary>
+    public void AnswerOffer(OfferAnswer answer, DateOnly today)
+    {
+        if (Offer is null)
+        {
+            throw new DomainException("Add the offer first.");
+        }
+
+        if (Status != ApplicationStatus.Offer)
+        {
+            throw new DomainException("Only an offer of an application in Offer can be answered.");
+        }
+
+        Offer.SetAnswer(answer, today);
+    }
+
     /// <summary>Removes the offer.</summary>
     public void RemoveOffer() => Offer = null;
 

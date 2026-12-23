@@ -88,3 +88,29 @@ export const formatWeekday = (date: string) =>
 
 /** "83.3%", or a dash when there is no rate yet. */
 export const formatRate = (rate: number | null) => (rate === null ? '–' : `${rate.toFixed(1)}%`)
+
+/** "৳25,000–35,000", "From ৳25,000", or null when no salary is known. */
+export function formatPay(min: number | null, max: number | null, currency: string) {
+  if (min !== null && max !== null && min !== max) return `${formatMoney(min, currency)}–${formatMoney(max, '')}`
+  if (min === null && max === null) return null
+  const amount = formatMoney((min ?? max)!, currency)
+  return max === null ? `From ${amount}` : min === null ? `Up to ${amount}` : amount
+}
+
+/** "23 Dec", or with the year when it is another year and the date is long ago or far away. */
+export const formatShort = (date: string) => (Math.abs(daysBetween(today(), date)) > 180 ? formatDate(date) : formatDayMonth(date))
+
+/** "3:00 to 4:15 PM", or "11:00 AM to 12:30 PM". */
+export function formatTimeRange(startsAtUtc: string, minutes: number) {
+  const start = formatTime(startsAtUtc)
+  const end = formatTime(new Date(Date.parse(startsAtUtc) + minutes * 60_000).toISOString())
+  return `${start.slice(-2) === end.slice(-2) ? start.slice(0, -3) : start} to ${end}`
+}
+
+/** "Monday" */
+export const formatDayName = (date: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' }).format(new Date(date))
+
+const CLOSE_DAYS = 5
+
+/** True when a date has passed or comes within a few days, so it is shown in red. */
+export const isClose = (date: string) => daysBetween(today(), date) <= CLOSE_DAYS

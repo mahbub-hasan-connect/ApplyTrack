@@ -127,6 +127,16 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
                 ? rows.OrderByDescending(a => a.Company)
                 : rows.OrderBy(a => a.Company),
             ApplicationSort.Status => SortByStatus(rows, descending),
+            ApplicationSort.Role => descending
+                ? rows.OrderByDescending(a => a.Role)
+                : rows.OrderBy(a => a.Role),
+            // Amounts in different currencies are never compared, so each currency is sorted on its own.
+            ApplicationSort.Salary => descending
+                ? rows.OrderBy(a => a.SalaryMax == null && a.SalaryMin == null).ThenBy(a => a.Currency).ThenByDescending(a => a.SalaryMax ?? a.SalaryMin)
+                : rows.OrderBy(a => a.SalaryMax == null && a.SalaryMin == null).ThenBy(a => a.Currency).ThenBy(a => a.SalaryMax ?? a.SalaryMin),
+            ApplicationSort.Added => descending
+                ? rows.OrderByDescending(a => a.CreatedAtUtc)
+                : rows.OrderBy(a => a.CreatedAtUtc),
             _ => descending
                 ? rows.OrderByDescending(a => a.UpdatedAtUtc)
                 : rows.OrderBy(a => a.UpdatedAtUtc)

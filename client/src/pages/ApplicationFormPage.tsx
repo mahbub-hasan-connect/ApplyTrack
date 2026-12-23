@@ -3,7 +3,7 @@ import Button from '@mui/material/Button'
 import TextField, { type TextFieldProps } from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { applicationsApi, cvVersionsApi } from '../api/endpoints'
 import type { Application, ApplicationFields, ApplicationStatus, CvVersion, JobSource, JobType, RoleArea, WorkModel } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -79,12 +79,15 @@ function findErrors(v: FormValues) {
 function ApplicationForm({ application, cvVersions }: { application: Application | null; cvVersions: CvVersion[] }) {
   const { user } = useAuth()
   const navigate = useNavigate()
+  // The plus sign of a board column opens this page with its status chosen.
+  const [params] = useSearchParams()
+  const wanted = STATUSES.find((s) => s === params.get('status'))
   const toast = useToast()
 
   const key = draftKey(user!.id, application?.id)
   const [draft, setDraft] = useState(() => readDraft(key))
   // A field added in a later version of the app is missing in an old draft, so start from the normal values.
-  const [values, setValues] = useState<FormValues>(() => ({ ...toValues(application), ...draft?.values }))
+  const [values, setValues] = useState<FormValues>(() => ({ ...toValues(application), ...draft?.values, ...(!application && wanted ? { status: wanted } : {}) }))
   const [touched, setTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)

@@ -89,7 +89,7 @@ public sealed record WhatToDo(
             yield return new ToDoItem(ToDoKind.Deadline, a.Id, a.Id, a.Company, a.Role, deadline);
         }
 
-        if (a.Status == ApplicationStatus.Offer && a.Offer?.DecideBy is { } decideBy)
+        if (a.Status == ApplicationStatus.Offer && a.Offer is { Answer: OfferAnswer.Pending, DecideBy: { } decideBy })
         {
             yield return new ToDoItem(ToDoKind.Decision, a.Id, a.Id, a.Company, a.Role, decideBy);
         }

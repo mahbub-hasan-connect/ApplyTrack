@@ -1,4 +1,5 @@
 using ApplyTrack.Domain.Common;
+using ApplyTrack.Domain.Enums;
 
 namespace ApplyTrack.Domain.Entities;
 
@@ -64,6 +65,18 @@ public sealed class Offer : BaseEntity
 
     /// <summary>What is not so good.</summary>
     public string? Cons { get; private set; }
+
+    /// <summary>What the user said to it.</summary>
+    public OfferAnswer Answer { get; private set; }
+
+    /// <summary>The day the user answered; null while it is not answered.</summary>
+    public DateOnly? AnsweredOn { get; private set; }
+
+    internal void SetAnswer(OfferAnswer answer, DateOnly today)
+    {
+        Answer = Guard.Defined(answer, "Answer");
+        AnsweredOn = answer == OfferAnswer.Pending ? null : today;
+    }
 
     internal void Update(OfferDetails details)
     {

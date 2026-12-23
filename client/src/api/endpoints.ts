@@ -16,6 +16,7 @@ import type {
   InterviewFields,
   InterviewStatus,
   Offer,
+  OfferAnswer,
   OfferFields,
   StarStory,
   StarStoryFields,
@@ -71,6 +72,7 @@ export const followUpsApi = {
 export const offersApi = {
   list: () => api<Offer[]>('/offers'),
   save: (applicationId: string, fields: OfferFields) => put<Offer>(`/applications/${applicationId}/offer`, fields),
+  answer: (applicationId: string, answer: OfferAnswer) => post<Offer>(`/applications/${applicationId}/offer/answer`, { answer }),
   remove: (applicationId: string) => remove(`/applications/${applicationId}/offer`),
 }
 

@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Link from '@mui/material/Link'
+import ButtonBase from '@mui/material/ButtonBase'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Table from '@mui/material/Table'
@@ -8,51 +8,84 @@ import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState, type ChangeEvent } from 'react'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { applicationsApi, cvVersionsApi, exportApi } from '../api/endpoints'
-import type { ApplicationList, ApplicationListItem, RoleArea } from '../api/types'
+import type { ApplicationListItem, ApplicationStatus, RoleArea } from '../api/types'
+import { ActionsMenu } from '../components/ActionsMenu'
+import { compactField, RoleAreaFilter, SearchField } from '../components/filters'
 import { Icon } from '../components/Icon'
+import { JobCard, type CardDate } from '../components/JobCard'
 import { Page } from '../components/Page'
 import { SelectField } from '../components/SelectField'
 import { useToast } from '../components/Toast'
-import { EmptyState, LoadError, Loading, StatusLabel } from '../components/ui'
-import { formatDate, plural } from '../format'
-import { JOB_TYPE_LABELS, ROLE_AREA_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
+import { cardSx, CompanyMark, CoverLink, EmptyState, LoadError, Loading, StatusLabel, StatusPill, Switch } from '../components/ui'
+import { useMoveStatus } from '../components/useMoveStatus'
+import { formatPay, formatShort, isClose, localDate, plural } from '../format'
+import { JOB_TYPE_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
 const FILTERS = ['q', 'status', 'source', 'jobType', 'workModel', 'cvVersionId', 'roleArea']
 
-/** Each sort has one natural direction: newest first for dates, the nearest deadline, A to Z. */
-const SORTS: Option[] = [
-  ['updated.desc', 'Last updated'],
-  ['applied.desc', 'Apply date'],
-  ['deadline.asc', 'Deadline'],
-  ['company.asc', 'Company'],
-  ['status.asc', 'Status order'],
-]
+/** Each order as it reads in a sentence and in the list of a phone. */
+const SORTS: Record<string, string> = {
+  'added.desc': 'Newest first',
+  'added.asc': 'Oldest first',
+  'updated.desc': 'Last changed first',
+  'updated.asc': 'First changed first',
+  'applied.desc': 'Last applied first',
+  'applied.asc': 'First applied first',
+  'deadline.asc': 'Nearest deadline first',
+  'deadline.desc': 'Latest deadline first',
+  'salary.desc': 'Highest salary first',
+  'salary.asc': 'Lowest salary first',
+  'company.asc': 'Company A to Z',
+  'company.desc': 'Company Z to A',
+  'role.asc': 'Role A to Z',
+  'role.desc': 'Role Z to A',
+  'status.asc': 'By status',
+  'status.desc': 'By status, last one first',
+}
+
+const VIEWS = [
+  ['list', 'List', 'applications'],
+  ['grid', 'Grid', 'grid'],
+] as const
+
+const HIDDEN_COLUMNS_KEY = 'applytrack.hiddenColumns'
 
 /** All applications with search, filters and sort. They live in the address, so back and refresh keep them. */
 export function ApplicationsPage() {
   const [params, setParams] = useSearchParams()
-  const query = params.toString()
+  const view = params.get('view') === 'grid' ? 'grid' : 'list'
+  const [by, dir] = [params.get('sort') ?? 'added', params.get('dir') ?? 'desc']
+
+  // What the server gets: everything in the address except how the page shows it.
+  const request = new URLSearchParams(params)
+  request.delete('view')
+  request.set('sort', by)
+  request.set('dir', dir)
+  const query = request.toString()
   const { data, error, loading, reload } = useLoad(() => applicationsApi.list(new URLSearchParams(query)), [query])
   const cvVersions = useLoad(cvVersionsApi.list, []).data ?? []
+
+  const { move, dialog } = useMoveStatus({ onChanged: () => void reload() })
+  const [hidden, setHidden] = useHiddenColumns()
+  const wide = useMediaQuery((theme) => theme.breakpoints.up('md'))
 
   // On a phone the drop-down filters are behind a button, so the list keeps most of the screen.
   const [showFilters, setShowFilters] = useState(false)
   const onPhone = { xs: showFilters ? 'block' : 'none', md: 'block' }
   const chosen = FILTERS.filter((name) => name !== 'q' && name !== 'roleArea' && params.has(name)).length
-
   const filtered = FILTERS.some((name) => params.has(name))
-  const sort = `${params.get('sort') ?? 'updated'}.${params.get('dir') ?? 'desc'}`
 
   const change = (values: Record<string, string>, replace = false) =>
     setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
+      () => {
+        // From the address itself: two quick changes would otherwise undo each other.
+        const next = new URLSearchParams(window.location.search)
         next.delete('page')
         for (const [name, value] of Object.entries(values)) {
           if (value) next.set(name, value)
@@ -70,7 +103,7 @@ export function ApplicationsPage() {
       return next
     })
 
-  const filter = (name: string, label: string, empty: string, options: readonly Option[]) => (
+  const filter = (name: string, label: string, empty: string, options: readonly Option[], width: number) => (
     <SelectField
       hideLabel
       name={name}
@@ -79,48 +112,53 @@ export function ApplicationsPage() {
       options={options}
       value={params.get(name) ?? ''}
       onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change({ [name]: e.target.value })}
-      sx={{ display: onPhone, width: { xs: '100%', md: 'auto' }, maxWidth: { md: 156 } }}
+      sx={{ ...compactField, display: onPhone, width: { xs: '100%', md: width }, flex: 'none' }}
     />
   )
 
   const tools = (
-    <Box sx={{ display: 'grid', gap: 1 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
       <Box sx={{ display: { xs: 'grid', md: 'flex' }, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
         <Box sx={{ gridColumn: '1 / -1', display: 'flex', gap: 1, flex: { md: '1 1 120px' }, minWidth: 0 }}>
-          <SearchField value={params.get('q') ?? ''} onSearch={(q) => change({ q }, true)} />
+          <SearchField value={params.get('q') ?? ''} onSearch={(q) => change({ q }, true)} hint="Search role, company or notes" label="Search company, role, location or notes" />
           <Button variant="outlined" color="inherit" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} sx={{ display: { md: 'none' }, flex: 'none' }}>
             {chosen > 0 ? `Filters, ${chosen}` : 'Filters'}
           </Button>
         </Box>
-        {filter('status', 'Status', 'Any status', sameOptions(STATUSES))}
-        {filter('source', 'Source', 'Any source', optionsOf(SOURCE_LABELS))}
-        {filter('jobType', 'Job type', 'Any type', optionsOf(JOB_TYPE_LABELS))}
-        {filter('workModel', 'Work model', 'Any work model', optionsOf(WORK_MODEL_LABELS))}
-        {filter('cvVersionId', 'CV version', 'Any CV', cvVersions.map((c) => [c.id, c.name]))}
-      </Box>
-      <Box sx={{ display: { xs: 'grid', md: 'flex' }, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+        {filter('status', 'Status', 'Any status', sameOptions(STATUSES), 122)}
+        {filter('source', 'Source', 'Any source', optionsOf(SOURCE_LABELS), 124)}
+        {filter('jobType', 'Job type', 'Any type', optionsOf(JOB_TYPE_LABELS), 112)}
+        {filter('workModel', 'Work model', 'Any work model', optionsOf(WORK_MODEL_LABELS), 152)}
+        {filter('cvVersionId', 'CV version', 'Any CV', cvVersions.map((c) => [c.id, c.name]), 98)}
         <SelectField
           hideLabel
           name="sort"
           label="Sort by"
-          options={SORTS}
-          value={sort}
+          options={optionsOf(SORTS)}
+          value={`${by}.${dir}`}
           onChange={(e) => {
-            const [by, dir] = e.target.value.split('.')
-            change({ sort: by, dir })
+            const [sort, dir] = e.target.value.split('.')
+            change({ sort, dir })
           }}
-          sx={{ display: onPhone, width: { xs: '100%', md: 'auto' }, flex: 'none' }}
+          // The table has sorting in its headings, the grid has no headings.
+          sx={{ ...compactField, display: { xs: onPhone.xs, md: view === 'grid' ? 'block' : 'none' }, width: { xs: '100%', md: 152 }, flex: 'none' }}
         />
-        <Box sx={{ display: onPhone, flex: 'none', '& > button': { width: '100%' } }}>
-          <ExportMenu query={params} rows={data?.total ?? 0} />
+      </Box>
+      <Box sx={{ display: { xs: 'grid', md: 'flex' }, alignItems: 'center', gap: 1 }}>
+        <RoleAreaFilter counts={data?.roleAreas ?? []} value={(params.get('roleArea') ?? '') as RoleArea | ''} onChange={(roleArea) => change({ roleArea })} />
+        <Box sx={{ display: { xs: onPhone.xs === 'none' ? 'none' : 'flex', md: 'flex' }, gap: 1, flex: 'none' }}>
+          {wide && view === 'list' && <ColumnsMenu hidden={hidden} onChange={setHidden} />}
+          <ExportMenu query={request} rows={data?.total ?? 0} />
+          {wide && <Switch label="Show as" options={VIEWS} value={view} onChange={(next) => setParams((current) => withValue(current, 'view', next === 'grid' ? 'grid' : ''), { replace: true })} />}
         </Box>
-        {data && <RoleAreaFilter counts={data.roleAreas} value={(params.get('roleArea') ?? '') as RoleArea | ''} onChange={(roleArea) => change({ roleArea })} />}
       </Box>
     </Box>
   )
 
+  const shared = { onMove: move, onDeleted: () => void reload() }
+
   return (
-    <Page title="Applications" tools={tools}>
+    <Page title="Applications" subtitle={data ? `${plural(data.total, 'job')}, ${lowerFirst(SORTS[`${by}.${dir}`] ?? '')}` : ' '} tools={tools}>
       {error && <LoadError message={error} onRetry={reload} />}
       {!data && loading && <Loading />}
       {data && !error && data.items.length === 0 && (filtered || data.total > 0 ? (
@@ -145,18 +183,21 @@ export function ApplicationsPage() {
       ))}
       {data && !error && data.items.length > 0 && (
         <>
-          <ApplicationTable items={data.items} />
-          <ApplicationCards items={data.items} />
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 44, mt: 1 }}>
+          {wide && view === 'list' ? (
+            <ApplicationTable items={data.items} hidden={hidden} sort={by} dir={dir} onSort={(sort, dir) => change({ sort, dir })} {...shared} />
+          ) : (
+            <ApplicationGrid items={data.items} {...shared} />
+          )}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 44, mt: 1.5 }}>
             <Typography variant="body2" sx={{ flex: 1, color: 'muted' }}>
               {(data.page - 1) * data.pageSize + 1} to {(data.page - 1) * data.pageSize + data.items.length} of {data.total}
             </Typography>
             {data.total > data.pageSize && (
               <>
-                <Button color="inherit" disabled={data.page === 1} onClick={() => goTo(data.page - 1)}>
+                <Button variant="outlined" size="small" color="inherit" disabled={data.page === 1} onClick={() => goTo(data.page - 1)}>
                   Previous
                 </Button>
-                <Button color="inherit" disabled={data.page * data.pageSize >= data.total} onClick={() => goTo(data.page + 1)}>
+                <Button variant="outlined" size="small" color="inherit" disabled={data.page * data.pageSize >= data.total} onClick={() => goTo(data.page + 1)}>
                   Next
                 </Button>
               </>
@@ -164,50 +205,187 @@ export function ApplicationsPage() {
           </Box>
         </>
       )}
+      {dialog}
     </Page>
   )
 }
 
-/** One button per kind of work that the user has, with its count. More than fit in the row scroll sideways. */
-function RoleAreaFilter({ counts, value, onChange }: { counts: ApplicationList['roleAreas']; value: RoleArea | ''; onChange: (area: RoleArea | '') => void }) {
-  const all = counts.reduce((sum, { count }) => sum + count, 0)
-  // The chosen kind stays in the row, also when the other filters leave nothing of it.
-  const areas = value && !counts.some(({ area }) => area === value) ? [...counts, { area: value, count: 0 }] : counts
-  const choices: [RoleArea | '', string, number][] = [['', 'All roles', all], ...areas.map(({ area, count }): [RoleArea, string, number] => [area, ROLE_AREA_LABELS[area], count])]
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+
+function withValue(params: URLSearchParams, name: string, value: string) {
+  const next = new URLSearchParams(params)
+  if (value) next.set(name, value)
+  else next.delete(name)
+  return next
+}
+
+interface ListProps {
+  items: ApplicationListItem[]
+  onMove: (item: ApplicationListItem, to: ApplicationStatus) => void
+  onDeleted: () => void
+}
+
+const CLOSED: ApplicationStatus[] = ['Rejected', 'Withdrawn']
+
+/** The deadline matters only until the application is sent. */
+const deadlineIsClose = (item: ApplicationListItem) => item.status === 'Saved' && item.deadlineOn !== null && isClose(item.deadlineOn)
+
+interface Column {
+  id: string
+  label: string
+  /** The name of its order on the server, with the direction of the first click. Without it the heading is plain text. */
+  sort?: readonly [by: string, dir: 'asc' | 'desc']
+  width: number
+  cell: (item: ApplicationListItem) => ReactNode
+}
+
+const dash = <Box component="span" sx={{ color: 'muted' }}>–</Box>
+
+/** The columns after Role and Company. The last two start hidden. */
+const COLUMNS: Column[] = [
+  { id: 'status', label: 'Status', sort: ['status', 'asc'], width: 128, cell: (item) => <StatusPill status={item.status} /> },
+  {
+    id: 'salary',
+    label: 'Salary / month',
+    sort: ['salary', 'desc'],
+    width: 140,
+    cell: (item) => {
+      const pay = formatPay(item.salaryMin, item.salaryMax, item.currency)
+      return pay ? <Box component="span" sx={{ fontWeight: 600 }}>{pay}</Box> : <Box component="span" sx={{ color: 'muted' }}>Not given</Box>
+    },
+  },
+  { id: 'added', label: 'Added', sort: ['added', 'desc'], width: 88, cell: (item) => formatShort(localDate(new Date(item.createdAtUtc))) },
+  { id: 'applied', label: 'Applied', sort: ['applied', 'desc'], width: 88, cell: (item) => (item.appliedOn ? formatShort(item.appliedOn) : dash) },
+  {
+    id: 'deadline',
+    label: 'Deadline',
+    sort: ['deadline', 'asc'],
+    width: 96,
+    cell: (item) => (item.deadlineOn ? <Box component="span" sx={deadlineIsClose(item) ? { color: 'error.main', fontWeight: 600 } : {}}>{formatShort(item.deadlineOn)}</Box> : dash),
+  },
+  { id: 'source', label: 'Source', width: 130, cell: (item) => SOURCE_LABELS[item.source] },
+  { id: 'cv', label: 'CV', width: 130, cell: (item) => item.cvVersionName ?? dash },
+]
+
+/** The columns this person switched off. This browser remembers them. */
+function useHiddenColumns() {
+  const [hidden, setHidden] = useState<string[]>(() => (localStorage.getItem(HIDDEN_COLUMNS_KEY) ?? 'source,cv').split(','))
+  const save = (next: string[]) => {
+    localStorage.setItem(HIDDEN_COLUMNS_KEY, next.join(','))
+    setHidden(next)
+  }
+  return [hidden, save] as const
+}
+
+function ColumnsMenu({ hidden, onChange }: { hidden: string[]; onChange: (hidden: string[]) => void }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  return (
+    <>
+      <Button variant="outlined" color="inherit" aria-haspopup="menu" aria-expanded={anchor !== null} startIcon={<Icon name="columns" size={16} />} onClick={(e) => setAnchor(e.currentTarget)}>
+        Columns
+      </Button>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+        {COLUMNS.map(({ id, label }) => {
+          const shown = !hidden.includes(id)
+          return (
+            <MenuItem key={id} role="menuitemcheckbox" aria-checked={shown} onClick={() => onChange(shown ? [...hidden, id] : hidden.filter((other) => other !== id))}>
+              <Box component="span" sx={{ display: 'flex', color: 'primary.main', visibility: shown ? 'visible' : 'hidden' }}>
+                <Icon name="check" size={17} />
+              </Box>
+              {label}
+            </MenuItem>
+          )
+        })}
+      </Menu>
+    </>
+  )
+}
+
+function ApplicationTable({ items, hidden, sort, dir, onSort, onMove, onDeleted }: ListProps & { hidden: string[]; sort: string; dir: string; onSort: (by: string, dir: string) => void }) {
+  const columns = COLUMNS.filter(({ id }) => !hidden.includes(id))
+  const width = columns.reduce((sum, column) => sum + column.width, 0) + 80
+  const heading = (label: string, by: string, first: string) => <SortHeading label={label} by={by} first={first} sort={sort} dir={dir} onSort={onSort} />
 
   return (
-    <Box
-      role="group"
-      aria-label="Role type"
-      sx={{ gridColumn: '1 / -1', flex: 1, minWidth: 0, minHeight: 44, mx: { xs: -2.5, md: 0 }, px: { xs: 2.5, md: 0.5 }, display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', scrollbarWidth: 'thin' }}
-    >
-      {choices.map(([area, label, count]) => {
-        const selected = area === value
-        return (
-          <Button
-            key={area}
-            color="inherit"
-            aria-pressed={selected}
-            onClick={() => onChange(area)}
-            sx={{
-              flex: 'none',
-              height: 36,
-              px: 1.5,
-              gap: 0.75,
-              borderRadius: 99,
-              fontSize: 14,
-              color: selected ? 'primary.contrastText' : 'text.secondary',
-              bgcolor: selected ? 'primary.main' : 'raise',
-              '&:hover': { bgcolor: selected ? 'primary.main' : 'divider' },
-              '&:focus-visible': { outlineOffset: -4, outlineColor: selected ? 'currentColor' : undefined },
-            }}
-          >
-            {label} <span>{count}</span>
-          </Button>
-        )
-      })}
+    <Box sx={{ ...cardSx, overflowX: 'auto' }}>
+      <Table sx={{ tableLayout: 'fixed', minWidth: width + 380 }}>
+        <TableHead>
+          <TableRow>
+            {heading('Role', 'role', 'asc')}
+            {heading('Company', 'company', 'asc')}
+            {columns.map((column) =>
+              column.sort ? (
+                <SortHeading key={column.id} label={column.label} by={column.sort[0]} first={column.sort[1]} width={column.width} sort={sort} dir={dir} onSort={onSort} />
+              ) : (
+                <TableCell key={column.id} sx={{ width: column.width }}>
+                  {column.label}
+                </TableCell>
+              ),
+            )}
+            <TableCell sx={{ width: 80 }}>Actions</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {items.map((item) => (
+            <TableRow key={item.id} sx={{ position: 'relative', '&:hover': { bgcolor: 'side' }, '&:last-child > *': { borderBottom: 0 } }}>
+              <TableCell component="th" scope="row">
+                <CoverLink id={item.id}>{item.role}</CoverLink>
+                <Box sx={{ fontSize: 13, lineHeight: '18px', fontWeight: 400, color: 'muted' }}>
+                  {[item.workModel && WORK_MODEL_LABELS[item.workModel], item.jobType && JOB_TYPE_LABELS[item.jobType]].filter(Boolean).join(', ')}
+                </Box>
+              </TableCell>
+              <TableCell>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.125 }}>
+                  <CompanyMark company={item.company} />
+                  <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                    {item.company}
+                  </Box>
+                </Box>
+              </TableCell>
+              {columns.map((column) => (
+                <TableCell key={column.id} sx={{ overflowWrap: 'anywhere' }}>
+                  {column.cell(item)}
+                </TableCell>
+              ))}
+              <TableCell align="center">
+                <ActionsMenu item={item} onMove={(to) => onMove(item, to)} onDeleted={onDeleted} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </Box>
   )
+}
+
+/** A heading that sorts. A second click turns the order around. */
+function SortHeading({ label, by, first, width, sort, dir, onSort }: { label: string; by: string; first: string; width?: number; sort: string; dir: string; onSort: (by: string, dir: string) => void }) {
+  const active = sort === by
+  return (
+    <TableCell aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : undefined} sx={{ width }}>
+      <ButtonBase
+        onClick={() => onSort(by, active ? (dir === 'asc' ? 'desc' : 'asc') : first)}
+        sx={{ font: 'inherit', gap: 0.25, minHeight: 24, borderRadius: '5px', color: active ? 'tint.text' : 'inherit', '&:hover': { color: 'text.primary' } }}
+      >
+        {label}
+        <Icon name={active ? (dir === 'asc' ? 'up' : 'down') : 'sort'} size={14} />
+      </ButtonBase>
+    </TableCell>
+  )
+}
+
+const ApplicationGrid = ({ items, onMove, onDeleted }: ListProps) => (
+  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))', gap: 1.5 }}>
+    {items.map((item) => (
+      <JobCard key={item.id} job={item} date={dateOf(item)} aside={<StatusLabel status={item.status} />} onMove={(to) => onMove(item, to)} onDeleted={onDeleted} />
+    ))}
+  </Box>
+)
+
+function dateOf(item: ApplicationListItem): CardDate {
+  if (item.appliedOn) return { icon: 'send', text: `Applied ${formatShort(item.appliedOn)}` }
+  if (item.deadlineOn && !CLOSED.includes(item.status)) return { icon: 'clock', text: `Deadline ${formatShort(item.deadlineOn)}`, close: deadlineIsClose(item) }
+  return { icon: 'clock', text: 'No deadline' }
 }
 
 /** Downloads what the list shows now, all pages together. */
@@ -228,7 +406,7 @@ function ExportMenu({ query, rows }: { query: URLSearchParams; rows: number }) {
         disabled={rows === 0}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
-        endIcon={<Icon name="down" size={16} />}
+        startIcon={<Icon name="download" size={16} />}
         onClick={(e) => setAnchor(e.currentTarget)}
       >
         Export
@@ -240,92 +418,3 @@ function ExportMenu({ query, rows }: { query: URLSearchParams; rows: number }) {
     </>
   )
 }
-
-/** Searches a moment after the last key, not on every key. */
-function SearchField({ value, onSearch }: { value: string; onSearch: (text: string) => void }) {
-  const [text, setText] = useState(value)
-  const [shown, setShown] = useState(value)
-
-  // The address changed from outside, for example "Clear filters" or the back button.
-  if (value !== shown) {
-    setShown(value)
-    if (value !== text.trim()) setText(value)
-  }
-
-  useEffect(() => {
-    if (text.trim() === value) return
-    const timer = setTimeout(() => onSearch(text.trim()), 300)
-    return () => clearTimeout(timer)
-  })
-
-  return (
-    <TextField
-      type="search"
-      placeholder="Search"
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      slotProps={{ htmlInput: { 'aria-label': 'Search company, role, location or notes', maxLength: 200 } }}
-      sx={{ flex: 1, minWidth: 0 }}
-    />
-  )
-}
-
-const CompanyLink = ({ item }: { item: ApplicationListItem }) => (
-  <>
-    <Link component={RouterLink} to={`/applications/${item.id}`} underline="none" sx={{ fontWeight: 500, color: 'text.primary', '&:hover': { color: 'primary.main' } }}>
-      {item.company}
-    </Link>
-    <Typography variant="body2" sx={{ mt: 0.25, color: 'muted' }}>
-      {item.role}
-    </Typography>
-  </>
-)
-
-const ApplicationTable = ({ items }: { items: ApplicationListItem[] }) => (
-  <Table sx={{ display: { xs: 'none', md: 'table' }, tableLayout: 'fixed', mt: -1.5 }}>
-    <TableHead>
-      <TableRow>
-        <TableCell sx={{ width: '34%' }}>Company</TableCell>
-        <TableCell sx={{ width: '15%' }}>Status</TableCell>
-        <TableCell sx={{ width: '13%' }}>Source</TableCell>
-        <TableCell sx={{ width: '12%' }}>Work model</TableCell>
-        <TableCell sx={{ width: '13%' }}>Applied on</TableCell>
-        <TableCell sx={{ width: '13%' }}>Deadline</TableCell>
-      </TableRow>
-    </TableHead>
-    <TableBody>
-      {items.map((item) => (
-        <TableRow key={item.id}>
-          <TableCell component="th" scope="row">
-            <CompanyLink item={item} />
-          </TableCell>
-          <TableCell>
-            <StatusLabel status={item.status} />
-          </TableCell>
-          <TableCell>{SOURCE_LABELS[item.source]}</TableCell>
-          <TableCell>{item.workModel ? WORK_MODEL_LABELS[item.workModel] : '–'}</TableCell>
-          <TableCell>{item.appliedOn ? formatDate(item.appliedOn) : '–'}</TableCell>
-          <TableCell>{item.deadlineOn ? formatDate(item.deadlineOn) : '–'}</TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  </Table>
-)
-
-const ApplicationCards = ({ items }: { items: ApplicationListItem[] }) => (
-  <Box sx={{ display: { md: 'none' } }}>
-    {items.map((item) => (
-      <Box key={item.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
-        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          <CompanyLink item={item} />
-          <Typography variant="body2" sx={{ mt: 0.75, color: 'muted' }}>
-            {SOURCE_LABELS[item.source]}, {item.appliedOn ? `applied ${formatDate(item.appliedOn)}` : 'not applied'}
-          </Typography>
-        </Box>
-        <Typography variant="body2" component="span" sx={{ flex: 'none' }}>
-          <StatusLabel status={item.status} />
-        </Typography>
-      </Box>
-    ))}
-  </Box>
-)

@@ -1,224 +1,169 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import MuiLink from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
-import { visuallyHidden } from '@mui/utils'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { dashboardApi } from '../api/endpoints'
-import type { Dashboard, RecentApplication } from '../api/types'
+import type { Dashboard } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { Bar } from '../components/figures'
-import { IconCircle, type IconName } from '../components/Icon'
+import { Bar, RANGES, Ring, WeekLines, weeksIn, type Range } from '../components/charts'
+import { compactField } from '../components/filters'
+import { Icon, type IconName } from '../components/Icon'
 import { Page } from '../components/Page'
+import { SelectField } from '../components/SelectField'
 import { ToDoPanel } from '../components/ToDoPanel'
-import { CARD_SHADOW, CompanyMark, LoadError, Loading, StatusLabel } from '../components/ui'
-import { formatDayMonth, formatLongDay, formatRate, plural, today } from '../format'
+import { Card, cardSx, LoadError, Loading, StatusDot } from '../components/ui'
+import { daysBetween, formatDayName, formatLongDay, formatRate, plural, today } from '../format'
 import { useLoad } from '../useLoad'
 
-/** The start page: a welcome with the next step, a few numbers, the latest applications, what to do, and two small charts. */
+/** The start page: a few numbers, what to do next, and two small charts. */
 export function DashboardPage() {
   const { user } = useAuth()
   const { data, error, reload } = useLoad(dashboardApi.get, [])
   return (
-    <Page title="Dashboard" onCanvas>
-      {error ? <LoadError message={error} onRetry={reload} /> : !data ? <Loading /> : <Overview data={data} name={user!.fullName} />}
+    <Page title={`Welcome back, ${user!.fullName.trim().split(' ')[0]}!`} tabTitle="Dashboard" subtitle={subtitle()}>
+      {error ? <LoadError message={error} onRetry={reload} /> : !data ? <Loading /> : <Overview data={data} />}
     </Page>
   )
 }
 
+/** "Thursday, 24 December. Keep going and stay ahead." */
+export const subtitle = () => `${formatLongDay(today())}. Keep going and stay ahead.`
+
 /** The dashboard with its data. The home page shows it too, with example data. */
-export function Overview({ data, name }: { data: Dashboard; name: string }) {
-  const { total, active, metrics, toDo, weeks, statuses, recent } = data
-  const saved = statuses.find((row) => row.status === 'Saved')!.count
-  const open = toDo.overdue.length + toDo.today.length + toDo.nextDays.length
+export function Overview({ data }: { data: Dashboard }) {
+  const { total, active, metrics, toDo, weeks, statuses } = data
+  const thisWeek = weeks[weeks.length - 1]
+  if (total === 0) return <Start />
 
   return (
-    <Box sx={{ display: 'grid', gap: 2.5 }}>
-      <Welcome data={data} name={name} saved={saved} />
-      {total > 0 && (
-        <>
-          <Box component="ul" aria-label="Summary" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.5, md: 2.5 } }}>
-            <Tile icon="applications" color="primary.main" label="Total" value={total} detail={`${saved} saved`} />
-            <Tile icon="right" color="status.Assessment" label="Submitted" value={metrics.submitted} detail={`${active} active`} />
-            <Tile icon="bars" color="status.Offer" label="Response rate" value={formatRate(metrics.responseRate)} detail={metrics.submitted === 0 ? 'After you apply' : `${metrics.responded} of ${metrics.submitted}`} />
-            <Tile icon="bell" color="status.Interview" label="To do" value={open} detail={toDo.overdue.length > 0 ? `${toDo.overdue.length} overdue` : 'Next 7 days'} />
-          </Box>
-          <Columns>
-            <Card title="Recent applications" aside={<MuiLink component={Link} to="/applications">View all</MuiLink>}>
-              <Recent items={recent} />
-            </Card>
-            <Card title="What to do">
-              <ToDoPanel toDo={toDo} />
-            </Card>
-          </Columns>
-          <Columns>
-            {metrics.submitted > 0 ? (
-              <WeekChart weeks={weeks} />
-            ) : (
-              <Card title="Applications per week">
-                <Box sx={{ display: 'grid', justifyItems: 'center', gap: 1.5, py: 3, textAlign: 'center' }}>
-                  <IconCircle name="insights" size={56} />
-                  <Typography sx={{ maxWidth: 260, color: 'text.secondary' }}>Your weekly chart starts when you move the first job to Applied.</Typography>
+    <Box sx={{ display: 'grid', gap: 2 }}>
+      <Box component="ul" aria-label="Summary" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.5, md: 2 } }}>
+        <Tile icon="case" color="Applied" wave={0} label="Total" value={total} detail={thisWeek.added > 0 ? `${thisWeek.added} added this week` : 'None added this week'} />
+        <Tile icon="send" color="Offer" wave={1} label="Submitted" value={metrics.submitted} detail={metrics.submitted === 0 ? 'None sent yet' : `${thisWeek.applied} this week`} />
+        <Tile icon="chat" color="Interview" wave={2} label="Response rate" value={formatRate(metrics.responseRate)} detail={`${metrics.responded} of ${metrics.submitted}`} />
+        <Tile icon="pulse" color="Assessment" wave={3} label="Active" value={active} detail={metrics.submitted === 0 ? 'After you apply' : 'Still in progress'} />
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.18fr) minmax(0, 1fr)' }, gap: 2 }}>
+        <ToDoPanel toDo={toDo} />
+        <Weeks weeks={weeks} />
+      </Box>
+      <Card title="Application status" icon="pie">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'auto minmax(0, 1fr) 272px' }, justifyItems: { xs: 'center', md: 'stretch' }, alignItems: 'center', gap: { xs: 2.5, md: 3.5 } }}>
+          <Ring label="Total" slices={statuses.map(({ status, count }) => ({ label: status, value: count, color: `status.${status}` }))} />
+          <Box component="ul" sx={{ width: '100%', m: 0, p: 0, listStyle: 'none' }}>
+            {statuses.map(({ status, count }) => (
+              <Box component="li" key={status} sx={{ display: 'grid', gridTemplateColumns: '8px 84px 24px minmax(0, 1fr)', alignItems: 'center', gap: 1.25, height: 26, fontSize: 14 }}>
+                <StatusDot status={status} />
+                {status}
+                <Box component="span" sx={{ fontWeight: 700, textAlign: 'right' }}>
+                  {count}
                 </Box>
-              </Card>
-            )}
-            <StatusChart statuses={statuses} />
-          </Columns>
-        </>
-      )}
+                <Box sx={{ display: 'flex' }}>
+                  <Bar percent={(count / total) * 100} color={`status.${status}`} />
+                </Box>
+              </Box>
+            ))}
+          </Box>
+          <NextStep data={data} />
+        </Box>
+      </Card>
     </Box>
   )
 }
 
-const Columns = ({ children }: { children: ReactNode }) => (
-  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2.5 }}>{children}</Box>
+const WAVES = [
+  'M0 34C40 30 60 34 90 22S150 8 180 16 215 14 230 8V46H0z',
+  'M0 36C50 34 70 32 105 20S165 18 230 6V46H0z',
+  'M0 38C60 36 90 34 120 26S165 4 190 6 215 18 230 20V46H0z',
+  'M0 36C40 36 70 34 110 24S150 10 180 14 210 12 230 6V46H0z',
+]
+
+/** One number with its icon, over a soft wave. The wave is only decoration. */
+const Tile = ({ icon, color, wave, label, value, detail }: { icon: IconName; color: 'Applied' | 'Offer' | 'Interview' | 'Assessment'; wave: number; label: string; value: ReactNode; detail: string }) => (
+  <Box component="li" sx={{ ...cardSx, position: 'relative', overflow: 'hidden', p: { xs: '14px 14px 30px', md: '16px 10px 32px 14px' }, display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { lg: 'center' }, gap: { xs: 1, lg: 1.5 } }}>
+    <Box component="svg" aria-hidden="true" viewBox="0 0 230 46" preserveAspectRatio="none" sx={{ position: 'absolute', left: 0, bottom: 0, width: '100%', height: 30, color: `status.${color}`, opacity: 0.13 }}>
+      <path d={WAVES[wave]} fill="currentColor" />
+    </Box>
+    <Box component="span" sx={{ position: 'relative', flex: 'none', display: 'grid', placeItems: 'center', width: 48, height: 48, borderRadius: '12px', color: `status.${color}`, bgcolor: `statusSoft.${color}.bg` }}>
+      <Icon name={icon} size={23} />
+    </Box>
+    <Box sx={{ position: 'relative', minWidth: 0 }}>
+      <Box sx={{ fontSize: 14, lineHeight: '20px', color: 'text.secondary' }}>{label}</Box>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1 }}>
+        <Box component="span" sx={{ fontSize: 26, lineHeight: '32px', fontWeight: 700 }}>
+          {value}
+        </Box>
+        <Box component="span" sx={{ fontSize: 13, color: 'text.secondary' }}>
+          {detail}
+        </Box>
+      </Box>
+    </Box>
+  </Box>
 )
 
-/** Says hello and names the one thing to do next. */
-function Welcome({ data: { total, metrics, toDo }, name, saved }: { data: Dashboard; name: string; saved: number }) {
-  const due = toDo.overdue.length + toDo.today.length
-  const [text, button, to] =
-    total === 0
-      ? ['Add a job you want to apply for, or one you already sent.', 'Add application', '/applications/new']
-      : due > 0
-        ? [`${plural(due, 'thing')} ${due === 1 ? 'needs' : 'need'} your attention today.`, 'Open the board', '/board']
-        : metrics.submitted === 0 && saved > 0
-          ? [`${plural(saved, 'saved job')}, none sent yet. Pick one and apply.`, 'See saved jobs', '/board?status=Saved']
-          : ['Nothing is due today.', 'Open the board', '/board']
+function Weeks({ weeks }: Pick<Dashboard, 'weeks'>) {
+  const [range, setRange] = useState<Range>('8w')
+  return (
+    <Card title="Applications per week" icon="insights" aside={<SelectField hideLabel name="weeks" label="Weeks to show" options={RANGES} value={range} onChange={(e) => setRange(e.target.value as Range)} sx={{ ...compactField, width: 142 }} />}>
+      <WeekLines
+        title="Applications per week"
+        weeks={weeksIn(weeks, range)}
+        series={[
+          { label: 'Added', of: (week) => week.added, color: 'first', filled: true },
+          { label: 'Applied', of: (week) => week.applied, color: 'third', dashed: true },
+        ]}
+      />
+    </Card>
+  )
+}
+
+/** The one thing to do now, in a blue panel. */
+function NextStep({ data: { statuses, metrics, toDo } }: { data: Dashboard }) {
+  const saved = statuses.find((row) => row.status === 'Saved')!.count
+  const deadline = [...toDo.today, ...toDo.nextDays].find((item) => item.kind === 'Deadline')
+  // Next Monday is "Monday", a week from now would be unclear.
+  const before = deadline ? (deadline.dueOn === today() ? 'today' : daysBetween(today(), deadline.dueOn) < 7 ? `before ${formatDayName(deadline.dueOn)}’s deadline` : null) : null
+  const first = metrics.submitted === 0 ? 'your first one' : 'the next one'
+  const [title, text, button, to] =
+    saved > 0
+      ? [`${plural(saved, 'saved job')} ${saved === 1 ? 'is' : 'are'} waiting`, before ? `Send ${first} ${before}.` : `Pick one and send ${first}.`, 'See saved jobs', '/applications?status=Saved']
+      : ['No saved jobs left', 'Add the next job you want to apply for.', 'Add application', '/applications/new']
 
   return (
-    <Box component="section" aria-label="Welcome" sx={{ position: 'relative', overflow: 'hidden', borderRadius: '18px', px: { xs: 2.5, md: 3.5 }, py: { xs: 2.5, md: 3 }, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, color: 'welcome.text', background: 'linear-gradient(115deg, var(--mui-palette-welcome-from), var(--mui-palette-welcome-to))' }}>
-      {[{ width: 220, height: 220, right: -50, top: -120 }, { width: 150, height: 150, right: 130, bottom: -110 }].map((place) => (
-        <Box key={place.width} aria-hidden="true" sx={{ position: 'absolute', borderRadius: '50%', bgcolor: 'currentColor', opacity: 0.07, ...place }} />
-      ))}
-      <Box sx={{ position: 'relative', flex: '1 1 260px', minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography variant="body2">{formatLongDay(today())}</Typography>
-        <Typography variant="h2" sx={{ mt: 0.5, fontSize: { xs: 22, md: 26 }, lineHeight: '32px', fontWeight: 600 }}>
-          Hello, {name.split(' ')[0]}
-        </Typography>
-        <Typography sx={{ mt: 0.5 }}>{text}</Typography>
-      </Box>
-      <Button component={Link} to={to} sx={{ position: 'relative', px: 2.25, color: 'welcome.from', bgcolor: 'welcome.text', '&:hover': { bgcolor: 'welcome.text', opacity: 0.9 }, '&:focus-visible': { outlineColor: 'currentColor', outlineOffset: -5 } }}>
+    <Box sx={{ alignSelf: 'stretch', width: '100%', p: 2, borderRadius: '14px', bgcolor: 'tint.bg', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      <Paper />
+      <Typography variant="h3" sx={{ mt: 1 }}>
+        {title}
+      </Typography>
+      <Typography variant="body2" sx={{ mt: 0.25, mb: 1.5, color: 'text.secondary' }}>
+        {text}
+      </Typography>
+      <Button component={Link} to={to} size="small" variant="contained">
         {button}
       </Button>
     </Box>
   )
 }
 
-const cardSx = { bgcolor: 'card', border: 1, borderColor: 'divider', borderRadius: '16px', boxShadow: CARD_SHADOW } as const
-
-/** One number with its icon. */
-const Tile = ({ icon, color, label, value, detail }: { icon: IconName; color: string; label: string; value: ReactNode; detail: string }) => (
-  <Box component="li" sx={{ ...cardSx, p: { xs: 1.75, md: 2 }, display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { lg: 'center' }, gap: 1.5 }}>
-    <IconCircle name={icon} color={color} />
-    <div>
-      <Box sx={{ fontSize: 14, color: 'text.secondary' }}>
-        {label}
-      </Box>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1 }}>
-        <Box component="span" sx={{ fontSize: 26, lineHeight: '34px', fontWeight: 600 }}>
-          {value}
-        </Box>
-        <Box component="span" sx={{ fontSize: 13, color: 'muted' }}>
-          {detail}
-        </Box>
-      </Box>
-    </div>
-  </Box>
+const Paper = () => (
+  <svg width="82" height="65" viewBox="0 0 96 76" aria-hidden="true">
+    <path d="M4 74V38a28 28 0 0 1 56 0v36z" fill="#8fb1f5" opacity="0.4" />
+    <rect x="34" y="8" width="44" height="58" rx="6" fill="#fff" stroke="#3b82f6" strokeWidth="3" transform="rotate(-5 56 37)" />
+    <path d="M43 24h10M43 34h26M43 43h20" stroke="#93b8f8" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="70" cy="50" r="11" fill="#e6eeff" stroke="#1d4fd0" strokeWidth="4" />
+    <path d="M78 59l10 10" stroke="#1d4fd0" strokeWidth="6" strokeLinecap="round" />
+  </svg>
 )
 
-const Card = ({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) => (
-  <Box component="section" sx={{ ...cardSx, minWidth: 0, p: { xs: 2, md: 2.5 } }}>
-    <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1.5, mb: 1.5 }}>
-      <Typography variant="h2">{title}</Typography>
-      <Typography variant="body2" component="span" sx={{ flex: 'none', color: 'muted' }}>
-        {aside}
-      </Typography>
-    </Box>
-    {children}
+/** What a new account sees instead of zeros. */
+const Start = () => (
+  <Box component="section" sx={{ ...cardSx, px: 2.5, py: 6, display: 'grid', justifyItems: 'center', gap: 1, textAlign: 'center' }}>
+    <Paper />
+    <Typography variant="h2">Add your first job</Typography>
+    <Typography sx={{ mb: 1.5, maxWidth: 380, color: 'text.secondary' }}>Save one you want to apply for, or one you already sent. Your numbers and next steps show here.</Typography>
+    <Button component={Link} to="/applications/new" variant="contained">
+      Add application
+    </Button>
   </Box>
 )
-
-const Recent = ({ items }: { items: RecentApplication[] }) => (
-  <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
-    {items.map((item) => (
-      <Box component="li" key={item.id} sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 1.5, py: 1.25, '& + &': { borderTop: 1, borderColor: 'divider' } }}>
-        <CompanyMark company={item.company} status={item.status} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <MuiLink component={Link} to={`/applications/${item.id}`} underline="none" noWrap sx={{ display: 'block', fontWeight: 500, color: 'text.primary', '&:hover': { color: 'primary.main' }, '&::after': { content: '""', position: 'absolute', inset: 0 } }}>
-            {item.company}
-          </MuiLink>
-          <Typography variant="body2" noWrap sx={{ color: 'muted' }}>
-            {item.role}
-          </Typography>
-        </Box>
-        <Typography variant="body2" component="div" sx={{ flex: 'none', textAlign: 'right' }}>
-          <StatusLabel status={item.status} />
-          <Box sx={{ color: 'muted', fontSize: 13 }}>{dateOf(item)}</Box>
-        </Typography>
-      </Box>
-    ))}
-  </Box>
-)
-
-function dateOf({ appliedOn, deadlineOn }: RecentApplication) {
-  if (appliedOn) return `Applied ${formatDayMonth(appliedOn)}`
-  return deadlineOn ? `Deadline ${formatDayMonth(deadlineOn)}` : 'No deadline'
-}
-
-const CHART_HEIGHT = 132
-const LABEL_SPACE = 28
-
-function WeekChart({ weeks }: { weeks: Dashboard['weeks'] }) {
-  const highest = Math.max(1, ...weeks.map((week) => week.count))
-  return (
-    <Card title="Applications per week" aside={`Last ${weeks.length} weeks`}>
-      <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
-        {weeks.map(({ startsOn, count }, index) => {
-          const thisWeek = index === weeks.length - 1
-          const [day, month] = formatDayMonth(startsOn).split(' ')
-          return (
-            <Box component="li" key={startsOn} sx={{ textAlign: 'center', color: thisWeek ? 'text.primary' : 'muted' }}>
-              <span style={visuallyHidden}>
-                {thisWeek ? 'This week' : `Week of ${day} ${month}`}: {plural(count, 'application')}
-              </span>
-              <Box aria-hidden="true">
-                <Box sx={{ height: CHART_HEIGHT, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 0.75, fontSize: 13, borderBottom: 1, borderColor: 'divider' }}>
-                  {count}
-                  <Box sx={{ width: 20, height: (count / highest) * (CHART_HEIGHT - LABEL_SPACE), borderRadius: '4px 4px 0 0', bgcolor: thisWeek ? 'primary.main' : 'bar' }} />
-                </Box>
-                <Box sx={{ mt: 1, fontSize: 12, lineHeight: '16px' }}>
-                  {day}
-                  <br />
-                  {month}
-                </Box>
-              </Box>
-            </Box>
-          )
-        })}
-      </Box>
-    </Card>
-  )
-}
-
-function StatusChart({ statuses }: { statuses: Dashboard['statuses'] }) {
-  const highest = Math.max(1, ...statuses.map((row) => row.count))
-  return (
-    <Card title="By status">
-      <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
-        {statuses.map(({ status, count }) => (
-          <Box component="li" key={status} sx={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr) minmax(16px, auto)', alignItems: 'center', gap: 1.5, height: 32 }}>
-            <Box component="span" sx={{ color: 'text.secondary' }}>
-              {status}
-            </Box>
-            <Bar percent={(count / highest) * 100} color={`status.${status}`} />
-            <Box component="span" sx={{ textAlign: 'right' }}>
-              {count}
-            </Box>
-          </Box>
-        ))}
-      </Box>
-    </Card>
-  )
-}

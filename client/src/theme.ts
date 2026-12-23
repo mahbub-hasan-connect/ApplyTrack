@@ -1,97 +1,25 @@
 import { createTheme } from '@mui/material/styles'
+import type { ApplicationStatus } from './api/types'
 
 // The whole look of the app is decided here: colours, type, spacing of fields and buttons.
 // Pages use names such as "text.secondary" or "muted", never a colour code.
 
-/** The colours of one theme. */
-interface Tokens {
-  page: string
-  side: string
-  canvas: string
-  card: string
-  raise: string
-  line: string
-  field: string
-  ink: string
-  ink2: string
-  muted: string
-  accent: string
-  onAccent: string
-  bar: string
-  late: string
-  welcome: Welcome
-  status: StatusColors
-}
-
-/** The coloured panel at the top of the dashboard. */
-interface Welcome {
-  from: string
-  to: string
+/** A pale background with a text colour that is readable on it. */
+interface Soft {
+  bg: string
   text: string
 }
 
-interface StatusColors {
-  Saved: string
-  Applied: string
-  Assessment: string
-  Interview: string
-  Offer: string
-  Rejected: string
-  Withdrawn: string
-}
-
-const light: Tokens = {
-  page: '#ffffff',
-  side: '#fafafa',
-  canvas: '#f4f6fb',
-  card: '#ffffff',
-  raise: '#f0f1f3',
-  line: 'rgba(22, 24, 29, 0.1)',
-  field: '#868c98',
-  ink: '#16181d',
-  ink2: '#4d535e',
-  muted: '#686e7a',
-  accent: '#1d6fd8',
-  onAccent: '#ffffff',
-  bar: '#aeb4bf',
-  welcome: { from: '#1a45b0', to: '#1d6fd8', text: '#ffffff' },
-  late: '#b91c1c',
-  status: {
-    Saved: '#64748b',
-    Applied: '#1d6fd8',
-    Assessment: '#7c3aed',
-    Interview: '#b45309',
-    Offer: '#15803d',
-    Rejected: '#b91c1c',
-    Withdrawn: '#78716c',
-  },
-}
-
-const dark: Tokens = {
-  page: '#141416',
-  side: '#101012',
-  canvas: '#141416',
-  card: '#1c1c20',
-  raise: '#232326',
-  line: 'rgba(237, 237, 237, 0.1)',
-  field: '#70737c',
-  ink: '#ededed',
-  ink2: '#b0b2b8',
-  muted: '#8f9198',
-  accent: '#60a5fa',
-  onAccent: '#0b1220',
-  bar: '#5a5d66',
-  welcome: { from: '#1b3676', to: '#1f519c', text: '#ffffff' },
-  late: '#f87171',
-  status: {
-    Saved: '#94a3b8',
-    Applied: '#60a5fa',
-    Assessment: '#a78bfa',
-    Interview: '#fbbf24',
-    Offer: '#4ade80',
-    Rejected: '#f87171',
-    Withdrawn: '#a8a29e',
-  },
+/** The colours of one theme. MUI's own names (primary, text, ...) are filled from these in paletteOf. */
+interface Tokens extends ExtraColors {
+  page: string
+  line: string
+  ink: string
+  ink2: string
+  accent: string
+  accentHover: string
+  onAccent: string
+  late: string
 }
 
 interface ExtraColors {
@@ -101,17 +29,129 @@ interface ExtraColors {
   muted: string
   /** Sidebar background. */
   side: string
-  /** Page background behind cards. */
-  canvas: string
   /** Background of a card. */
   card: string
-  /** Hover, selected and quiet panel background. */
+  /** Hover and quiet panel background. */
   raise: string
-  /** Neutral chart bars. */
-  bar: string
-  welcome: Welcome
-  /** One colour per application status. */
-  status: StatusColors
+  /** Background of the chosen menu item and of friendly blue panels, with its text. */
+  tint: Soft
+  /** Background of a board column and of a switch. */
+  column: string
+  /** The empty part of a bar. */
+  track: string
+  /** The pale curves in the top right corner of a page. */
+  glow: string
+  good: Soft & { main: string }
+  warn: Soft & { main: string }
+  bad: Soft
+  /** The lines of a chart, in this order. */
+  series: { first: string; second: string; third: string }
+  /** One colour per application status: for dots, bars and rings. */
+  status: Record<ApplicationStatus, string>
+  /** The same for labels. */
+  statusSoft: Record<ApplicationStatus, Soft>
+  /** Squares with the first letter of a company. */
+  tile: Record<'blue' | 'orange' | 'teal' | 'purple' | 'green' | 'pink', Soft>
+}
+
+const light: Tokens = {
+  page: '#f7f9fe',
+  side: '#fbfcff',
+  card: '#ffffff',
+  raise: '#eef2fb',
+  tint: { bg: '#e2ebff', text: '#1d4fd0' },
+  column: '#e9eefa',
+  track: '#e9eefa',
+  glow: '#d6e3ff',
+  line: '#e2e7f2',
+  field: '#808aa8',
+  ink: '#101a3a',
+  ink2: '#46506e',
+  muted: '#5c6582',
+  accent: '#2563eb',
+  accentHover: '#1d4fd0',
+  onAccent: '#ffffff',
+  late: '#ad1c1c',
+  good: { main: '#15803d', bg: '#e6f7ec', text: '#116b34' },
+  warn: { main: '#d97706', bg: '#fff0d9', text: '#824100' },
+  bad: { bg: '#ffe4e4', text: '#ad1c1c' },
+  series: { first: '#2563eb', second: '#16a34a', third: '#d97706' },
+  status: {
+    Saved: '#0891b2',
+    Applied: '#2563eb',
+    Assessment: '#9333ea',
+    Interview: '#d97706',
+    Offer: '#16a34a',
+    Rejected: '#dc2626',
+    Withdrawn: '#8b8580',
+  },
+  statusSoft: {
+    Saved: { bg: '#ddf3f8', text: '#0b5f75' },
+    Applied: { bg: '#e4edff', text: '#1d4fd0' },
+    Assessment: { bg: '#f3e8ff', text: '#7422c0' },
+    Interview: { bg: '#fff0d9', text: '#824100' },
+    Offer: { bg: '#dff6e7', text: '#116b34' },
+    Rejected: { bg: '#ffe4e4', text: '#ad1c1c' },
+    Withdrawn: { bg: '#efedeb', text: '#5a544f' },
+  },
+  tile: {
+    blue: { bg: '#e4edff', text: '#1d4fd0' },
+    orange: { bg: '#fff0d9', text: '#8f4a00' },
+    teal: { bg: '#dcf4f7', text: '#0b6473' },
+    purple: { bg: '#f3e8ff', text: '#7422c0' },
+    green: { bg: '#dff6e7', text: '#116b34' },
+    pink: { bg: '#ffe4ec', text: '#a3174a' },
+  },
+}
+
+const dark: Tokens = {
+  page: '#0e1424',
+  side: '#0b111f',
+  card: '#161e33',
+  raise: '#1f2942',
+  tint: { bg: '#1c2f5c', text: '#a9c5ff' },
+  column: '#121a2d',
+  track: '#28324d',
+  glow: '#1a2b55',
+  line: '#28324d',
+  field: '#6d789a',
+  ink: '#eef1fb',
+  ink2: '#b9c1d9',
+  muted: '#98a2bf',
+  accent: '#7aa5ff',
+  accentHover: '#94b7ff',
+  onAccent: '#0a1020',
+  late: '#ff9a9a',
+  good: { main: '#5fd58d', bg: '#14342a', text: '#86e3ab' },
+  warn: { main: '#e0a040', bg: '#3a2c17', text: '#f3c27a' },
+  bad: { bg: '#43222c', text: '#ffb0b0' },
+  series: { first: '#5b8def', second: '#2aa765', third: '#c9801c' },
+  status: {
+    Saved: '#22a3c3',
+    Applied: '#5b8def',
+    Assessment: '#a874ee',
+    Interview: '#d58a24',
+    Offer: '#2aa765',
+    Rejected: '#e66060',
+    Withdrawn: '#948e88',
+  },
+  statusSoft: {
+    Saved: { bg: '#123442', text: '#8ad9ee' },
+    Applied: { bg: '#1c2f5c', text: '#a9c5ff' },
+    Assessment: { bg: '#33245a', text: '#d3b6ff' },
+    Interview: { bg: '#3a2c17', text: '#f3c27a' },
+    Offer: { bg: '#14342a', text: '#86e3ab' },
+    Rejected: { bg: '#43222c', text: '#ffb0b0' },
+    Withdrawn: { bg: '#2c2f3a', text: '#cbc7c2' },
+  },
+  tile: {
+    blue: { bg: '#1c2f5c', text: '#a9c5ff' },
+    orange: { bg: '#3a2c17', text: '#f3c27a' },
+    teal: { bg: '#123442', text: '#8ad9ee' },
+    purple: { bg: '#33245a', text: '#d3b6ff' },
+    green: { bg: '#14342a', text: '#86e3ab' },
+    pink: { bg: '#45203a', text: '#ffb3d3' },
+  },
 }
 
 declare module '@mui/material/styles' {
@@ -119,21 +159,13 @@ declare module '@mui/material/styles' {
   interface PaletteOptions extends ExtraColors {}
 }
 
-const paletteOf = (t: Tokens) => ({
-  primary: { main: t.accent, contrastText: t.onAccent },
-  error: { main: t.late, contrastText: t.onAccent },
-  background: { default: t.page, paper: t.page },
-  text: { primary: t.ink, secondary: t.ink2 },
-  divider: t.line,
-  field: t.field,
-  muted: t.muted,
-  side: t.side,
-  canvas: t.canvas,
-  card: t.card,
-  raise: t.raise,
-  bar: t.bar,
-  welcome: t.welcome,
-  status: t.status,
+const paletteOf = ({ page, line, ink, ink2, accent, accentHover, onAccent, late, ...extra }: Tokens) => ({
+  primary: { main: accent, dark: accentHover, contrastText: onAccent },
+  error: { main: late, contrastText: onAccent },
+  background: { default: page, paper: extra.card },
+  text: { primary: ink, secondary: ink2 },
+  divider: line,
+  ...extra,
 })
 
 /** Phones and small tablets get the bottom bar below this width; the sidebar starts here. */
@@ -148,12 +180,12 @@ export const theme = createTheme({
   shape: { borderRadius: RADIUS },
   typography: {
     fontFamily: "'Figtree Variable', 'Hind Siliguri', system-ui, sans-serif",
-    h1: { fontSize: 28, lineHeight: '36px', fontWeight: 500, [`@media (max-width:${DESKTOP - 0.05}px)`]: { fontSize: 22 } },
-    h2: { fontSize: 18, lineHeight: '24px', fontWeight: 500 },
-    h3: { fontSize: 15, lineHeight: '20px', fontWeight: 500 },
+    h1: { fontSize: 25, lineHeight: '32px', fontWeight: 700, letterSpacing: '-0.01em', [`@media (max-width:${DESKTOP - 0.05}px)`]: { fontSize: 22 } },
+    h2: { fontSize: 17, lineHeight: '24px', fontWeight: 600 },
+    h3: { fontSize: 15, lineHeight: '20px', fontWeight: 600 },
     body1: { fontSize: 15, lineHeight: '20px' },
     body2: { fontSize: 14, lineHeight: '20px' },
-    button: { fontSize: 15, lineHeight: '20px', fontWeight: 500, textTransform: 'none' },
+    button: { fontSize: 14, lineHeight: '20px', fontWeight: 600, textTransform: 'none' },
   },
   components: {
     MuiCssBaseline: {
@@ -175,10 +207,11 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { height: 44, borderRadius: RADIUS, padding: '0 16px', whiteSpace: 'nowrap' },
+        root: { height: 44, borderRadius: RADIUS, padding: '0 16px', whiteSpace: 'nowrap', [`@media (min-width:${DESKTOP}px)`]: { height: 40 } },
         text: { padding: '0 12px' },
-        contained: { padding: '0 18px', '&:hover': { opacity: 0.88 } },
-        outlined: ({ theme }) => ({ borderColor: theme.vars!.palette.divider }),
+                outlined: ({ theme }) => ({ borderColor: theme.vars!.palette.divider, backgroundColor: theme.vars!.palette.card, '&:hover': { backgroundColor: theme.vars!.palette.raise } }),
+        // A finger needs more room than a mouse, so small buttons are small only on wide screens.
+        sizeSmall: { padding: '0 12px', fontSize: 13, borderRadius: 8, [`@media (min-width:${DESKTOP}px)`]: { height: 34 } },
       },
     },
     MuiIconButton: { styleOverrides: { root: { width: 44, height: 44, borderRadius: RADIUS } } },
@@ -205,7 +238,7 @@ export const theme = createTheme({
     MuiOutlinedInput: {
       defaultProps: { notched: false },
       styleOverrides: {
-        root: { minHeight: 44, borderRadius: RADIUS, fontSize: 15, lineHeight: '20px' },
+        root: ({ theme }) => ({ minHeight: 44, borderRadius: RADIUS, fontSize: 15, lineHeight: '20px', backgroundColor: theme.vars!.palette.card }),
         input: { height: 20, padding: '12px' },
         multiline: { padding: '11px 12px', '& textarea': { padding: 0, height: 'auto', lineHeight: '22px' } },
         notchedOutline: ({ theme }) => ({
@@ -216,28 +249,28 @@ export const theme = createTheme({
       },
     },
     MuiFormHelperText: { styleOverrides: { root: { margin: '6px 0 0', fontSize: 14, overflowWrap: 'anywhere' } } },
-    MuiMenu: { styleOverrides: { paper: { marginTop: 4, minWidth: 176 }, list: { padding: 6 } } },
-    MuiMenuItem: { styleOverrides: { root: { minHeight: 44, padding: '0 12px', borderRadius: 6, fontSize: 15 } } },
+    MuiMenu: { styleOverrides: { paper: { marginTop: 4, minWidth: 176, borderRadius: 12 }, list: { padding: 6 } } },
+    MuiMenuItem: { styleOverrides: { root: { minHeight: 40, padding: '0 10px', gap: 10, borderRadius: 7, fontSize: 14 } } },
     MuiPopover: {
       styleOverrides: {
         paper: ({ theme }) => ({
           border: `1px solid ${theme.vars!.palette.divider}`,
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.1)',
+          boxShadow: '0 10px 28px rgba(20, 40, 90, 0.18)',
           backgroundImage: 'none',
         }),
       },
     },
     MuiDialog: {
       defaultProps: { fullWidth: true, maxWidth: 'xs' },
-      styleOverrides: { paper: { borderRadius: 14, backgroundImage: 'none', margin: 20, width: 'calc(100% - 40px)' } },
+      styleOverrides: { paper: { borderRadius: 16, backgroundImage: 'none', margin: 20, width: 'calc(100% - 40px)' } },
     },
-    MuiDialogTitle: { styleOverrides: { root: { padding: '24px 24px 0', fontSize: 18, lineHeight: '24px', fontWeight: 500 } } },
+    MuiDialogTitle: { styleOverrides: { root: { padding: '24px 24px 0', fontSize: 18, lineHeight: '24px', fontWeight: 600 } } },
     MuiDialogContent: { styleOverrides: { root: { padding: '20px 24px 0 !important' } } },
     MuiDialogActions: { styleOverrides: { root: { padding: 24, gap: 8 } } },
     MuiTableCell: {
       styleOverrides: {
-        root: ({ theme }) => ({ padding: '14px 16px 14px 0', fontSize: 15, lineHeight: '20px', borderColor: theme.vars!.palette.divider }),
-        head: ({ theme }) => ({ fontSize: 14, fontWeight: 400, color: theme.vars!.palette.muted }),
+        root: ({ theme }) => ({ padding: '12px 8px', fontSize: 14, lineHeight: '20px', '&:not(* + *)': { paddingLeft: 20 }, '&:last-child': { paddingRight: 20 }, borderColor: theme.vars!.palette.divider }),
+        head: ({ theme }) => ({ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: theme.vars!.palette.muted }),
       },
     },
     MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS } } },
@@ -246,7 +279,7 @@ export const theme = createTheme({
         root: ({ theme }) => ({
           borderRadius: RADIUS,
           backgroundColor: theme.vars!.palette.text.primary,
-          color: theme.vars!.palette.background.default,
+          color: theme.vars!.palette.card,
         }),
       },
     },

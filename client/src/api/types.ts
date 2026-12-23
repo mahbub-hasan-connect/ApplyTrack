@@ -93,6 +93,11 @@ export interface ApplicationListItem {
   appliedOn: string | null
   deadlineOn: string | null
   cvVersionName: string | null
+  salaryMin: number | null
+  salaryMax: number | null
+  currency: string
+  jobUrl: string | null
+  createdAtUtc: string
   updatedAtUtc: string
 }
 
@@ -123,6 +128,17 @@ export interface BoardCard {
   appliedOn: string | null
   deadlineOn: string | null
   nextInterviewAtUtc: string | null
+  nextInterviewMode: InterviewMode | null
+  jobType: JobType | null
+  roleArea: RoleArea
+  salaryMin: number | null
+  salaryMax: number | null
+  currency: string
+  jobUrl: string | null
+  /** The first line of the notes. */
+  note: string | null
+  statusSince: string
+  offer: { monthlySalary: number; currency: string; decideBy: string | null; answer: OfferAnswer } | null
 }
 
 export interface BoardColumn {
@@ -184,11 +200,25 @@ export interface OfferFields {
   cons: string | null
 }
 
+export type OfferAnswer = 'Pending' | 'Accepted' | 'Declined'
+
 export interface Offer extends OfferFields {
   applicationId: string
   company: string
   role: string
   yearlyTotal: number
+  answer: OfferAnswer
+  answeredOn: string | null
+  /** The status of its application now. */
+  status: ApplicationStatus
+  jobType: JobType | null
+  workModel: WorkModel | null
+  postedSalaryMin: number | null
+  postedSalaryMax: number | null
+  postedCurrency: string
+  appliedOn: string | null
+  /** Status changes, oldest first. */
+  steps: { status: ApplicationStatus; on: string }[]
 }
 
 export interface FollowUp {
@@ -223,28 +253,38 @@ export interface ToDoItem {
   startsAtUtc: string | null
 }
 
-export interface RecentApplication {
-  id: string
-  company: string
-  role: string
+/** What happened in one week. A week starts on Sunday. */
+export interface Week {
+  startsOn: string
+  added: number
+  applied: number
+  answered: number
+  interviewed: number
+}
+
+export interface StatusCount {
   status: ApplicationStatus
-  appliedOn: string | null
-  deadlineOn: string | null
+  count: number
 }
 
 export interface Dashboard {
   total: number
   active: number
   metrics: Metrics
-  statuses: { status: ApplicationStatus; count: number }[]
-  /** Oldest first; a week starts on Sunday. */
-  weeks: { startsOn: string; count: number }[]
+  statuses: StatusCount[]
+  /** Oldest first, at least eight. */
+  weeks: Week[]
   toDo: { overdue: ToDoItem[]; today: ToDoItem[]; nextDays: ToDoItem[] }
-  /** The applications that changed last, newest first. */
-  recent: RecentApplication[]
 }
 
 export interface Insights {
+  total: number
+  statuses: StatusCount[]
+  rejectedAfterInterview: number
+  /** Sent more than 14 days ago without an answer, the oldest first. */
+  waiting: string[]
+  usualDaysToAnswer: number | null
+  weeks: Week[]
   overall: Metrics
   sources: { source: JobSource; metrics: Metrics }[]
 }
