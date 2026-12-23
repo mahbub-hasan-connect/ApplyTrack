@@ -1,4 +1,5 @@
 using ApplyTrack.Application.Features.Interviews;
+using ApplyTrack.Application.Features.Offers;
 using ApplyTrack.Domain.Common;
 using ApplyTrack.Domain.Entities;
 using ApplyTrack.Domain.Enums;
@@ -185,6 +186,9 @@ public sealed record ApplicationResponse : ApplicationFields
     /// <summary>Interviews, latest first.</summary>
     public required IReadOnlyList<InterviewResponse> Interviews { get; init; }
 
+    /// <summary>The offer, when there is one.</summary>
+    public OfferResponse? Offer { get; init; }
+
     internal static ApplicationResponse From(JobApplication application, string? cvVersionName) => new()
     {
         Id = application.Id,
@@ -213,6 +217,7 @@ public sealed record ApplicationResponse : ApplicationFields
         Timeline = application.Timeline
             .Select(c => new StatusChangeResponse(c.Id, c.FromStatus, c.ToStatus, c.OccurredOn, c.Note))
             .ToList(),
-        Interviews = application.Interviews.Select(i => InterviewResponse.From(application, i)).ToList()
+        Interviews = application.Interviews.Select(i => InterviewResponse.From(application, i)).ToList(),
+        Offer = application.Offer is { } offer ? OfferResponse.From(application, offer) : null
     };
 }

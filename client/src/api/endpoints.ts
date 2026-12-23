@@ -11,6 +11,8 @@ import type {
   Interview,
   InterviewFields,
   InterviewStatus,
+  Offer,
+  OfferFields,
   StarStory,
   StarStoryFields,
   UserAccount,
@@ -48,6 +50,12 @@ export const interviewsApi = {
   setStatus: (id: string, status: InterviewStatus, resultNotes?: string) => post<Interview>(`/interviews/${id}/status`, { status, resultNotes }),
   remove: (id: string) => remove(`/interviews/${id}`),
   downloadCalendar: (id: string) => download(`/interviews/${id}/calendar`, 'interview.ics'),
+}
+
+export const offersApi = {
+  list: () => api<Offer[]>('/offers'),
+  save: (applicationId: string, fields: OfferFields) => put<Offer>(`/applications/${applicationId}/offer`, fields),
+  remove: (applicationId: string) => remove(`/applications/${applicationId}/offer`),
 }
 
 export const starStoriesApi = {

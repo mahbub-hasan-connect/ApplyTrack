@@ -35,6 +35,17 @@ export const ROUND_LABELS: Record<InterviewRound, string> = {
 
 export const MODE_LABELS: Record<InterviewMode, string> = { Online: 'Online', Phone: 'Phone', Onsite: 'Onsite' }
 
+/** The yes/no benefits of an offer. */
+export const BENEFITS = [
+  ['hasHealthInsurance', 'Health insurance'],
+  ['hasProvidentFund', 'Provident fund'],
+  ['hasPaidLeave', 'Paid leave'],
+  ['hasTransport', 'Transport'],
+  ['hasLunch', 'Lunch'],
+  ['hasTrainingBudget', 'Training budget'],
+  ['hasFlexibleHours', 'Flexible hours'],
+] as const
+
 export const CURRENCIES = ['BDT', 'USD', 'EUR', 'GBP']
 
 /** One choice in a select: its value and its text. */

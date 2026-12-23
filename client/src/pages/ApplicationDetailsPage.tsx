@@ -4,18 +4,19 @@ import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import { applicationsApi } from '../api/endpoints'
+import { applicationsApi, offersApi } from '../api/endpoints'
 import type { Application } from '../api/types'
 import { DeleteDialog } from '../components/dialogs'
 import { InterviewDialog } from '../components/InterviewDialog'
 import { InterviewItem } from '../components/InterviewItem'
 import { MoveToMenu } from '../components/MoveToMenu'
+import { OfferDialog } from '../components/OfferDialog'
 import { Page } from '../components/Page'
 import { useToast } from '../components/Toast'
 import { Facts, LoadError, Loading, Section, StatusLabel, TextBlock } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
-import { formatDate, formatSalary } from '../format'
-import { JOB_TYPE_LABELS, SOURCE_LABELS, WORK_MODEL_LABELS } from '../labels'
+import { formatDate, formatMoney, formatSalary } from '../format'
+import { BENEFITS, JOB_TYPE_LABELS, SOURCE_LABELS, WORK_MODEL_LABELS } from '../labels'
 import { useLoad } from '../useLoad'
 
 /** Everything about one application. */
@@ -83,6 +84,11 @@ function Details({ application: a, onChanged, onReload }: Props & { onReload: ()
               ]}
             />
           </Section>
+          {(a.status === 'Offer' || a.offer) && (
+            <Section title="Offer">
+              <OfferPart application={a} onReload={onReload} />
+            </Section>
+          )}
           <Section title="Interviews">
             <Interviews application={a} onReload={onReload} />
           </Section>
@@ -124,6 +130,57 @@ function Details({ application: a, onChanged, onReload }: Props & { onReload: ()
             await applicationsApi.remove(a.id)
             toast('Application deleted')
             navigate('/applications', { replace: true })
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+function OfferPart({ application: { id, offer }, onReload }: { application: Application; onReload: () => Promise<void> }) {
+  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
+  const benefits = offer && BENEFITS.filter(([name]) => offer[name]).map(([, label]) => label).join(', ')
+
+  return (
+    <>
+      {offer && (
+        <Facts
+          items={[
+            ['Monthly salary', formatMoney(offer.monthlySalary, offer.currency)],
+            ['Yearly bonus', formatMoney(offer.yearlyBonus, offer.currency)],
+            ['Yearly total', formatMoney(offer.yearlyTotal, offer.currency)],
+            ['Decide by', offer.decideBy && formatDate(offer.decideBy)],
+            ['Start date', offer.startsOn && formatDate(offer.startsOn)],
+            ['Benefits', benefits],
+            ['Pros', offer.pros && <TextBlock>{offer.pros}</TextBlock>],
+            ['Cons', offer.cons && <TextBlock>{offer.cons}</TextBlock>],
+          ]}
+        />
+      )}
+      <Box sx={{ display: 'flex', mt: offer ? 0.5 : -1.5, mb: -1.5, ml: -1.5 }}>
+        <Button color="inherit" onClick={() => setDialog('edit')}>
+          {offer ? 'Edit offer' : 'Add offer'}
+        </Button>
+        {offer && (
+          <>
+            <Button color="inherit" onClick={() => setDialog('delete')}>
+              Delete offer
+            </Button>
+            <Button component={RouterLink} to="/offers">
+              Compare offers
+            </Button>
+          </>
+        )}
+      </Box>
+      {dialog === 'edit' && <OfferDialog applicationId={id} offer={offer} onClose={() => setDialog(null)} onSaved={onReload} />}
+      {dialog === 'delete' && (
+        <DeleteDialog
+          title="Delete this offer?"
+          text="The application stays. This cannot be undone."
+          onClose={() => setDialog(null)}
+          onDelete={async () => {
+            await offersApi.remove(id)
+            await onReload()
           }}
         />
       )}

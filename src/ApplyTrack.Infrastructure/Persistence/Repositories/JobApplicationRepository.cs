@@ -46,7 +46,7 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
 
     /// <summary>One query per child table. A single joined query would repeat every row of one table for every row of the other.</summary>
     private IQueryable<JobApplication> WithChildren() =>
-        dbContext.JobApplications.Include("_timeline").Include("_interviews").AsSplitQuery();
+        dbContext.JobApplications.Include("_timeline").Include("_interviews").Include(a => a.Offer).AsSplitQuery();
 
     private IQueryable<JobApplication> Filter(Guid userId, ApplicationListQuery query)
     {

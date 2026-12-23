@@ -223,6 +223,78 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                     b.ToTable("JobApplications", (string)null);
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.Offer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Cons")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength();
+
+                    b.Property<DateOnly?>("DecideBy")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("HasFlexibleHours")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasHealthInsurance")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasLunch")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasPaidLeave")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasProvidentFund")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasTrainingBudget")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasTransport")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("MonthlySalary")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("Pros")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateOnly?>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("YearlyBonus")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobApplicationId")
+                        .IsUnique();
+
+                    b.ToTable("Offers", (string)null);
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.StarStory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -473,6 +545,15 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.Offer", b =>
+                {
+                    b.HasOne("ApplyTrack.Domain.Entities.JobApplication", null)
+                        .WithOne("Offer")
+                        .HasForeignKey("ApplyTrack.Domain.Entities.Offer", "JobApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.StarStory", b =>
                 {
                     b.HasOne("ApplyTrack.Infrastructure.Identity.ApplicationUser", null)
@@ -520,6 +601,8 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ApplyTrack.Domain.Entities.JobApplication", b =>
                 {
+                    b.Navigation("Offer");
+
                     b.Navigation("_interviews");
 
                     b.Navigation("_timeline");

@@ -101,6 +101,9 @@ public sealed class JobApplication : BaseEntity
     /// <summary>All interviews, latest first.</summary>
     public IReadOnlyList<Interview> Interviews => _interviews.OrderByDescending(i => i.StartsAtUtc).ToList();
 
+    /// <summary>The offer, once there is one. It stays when the status changes later.</summary>
+    public Offer? Offer { get; private set; }
+
     /// <summary>True when the application is closed (Rejected or Withdrawn).</summary>
     public bool IsClosed => Status is ApplicationStatus.Rejected or ApplicationStatus.Withdrawn;
 
@@ -247,7 +250,7 @@ public sealed class JobApplication : BaseEntity
 
         if (last == ApplyRow)
         {
-            if (_interviews.Count > 0)
+            if (_interviews.Count > 0 || Offer is not null)
             {
                 throw new DomainException("Delete its interviews and offer first.");
             }
@@ -274,6 +277,26 @@ public sealed class JobApplication : BaseEntity
 
     /// <summary>Removes an interview.</summary>
     public void RemoveInterview(Interview interview) => _interviews.Remove(interview);
+
+    /// <summary>Adds the offer, or changes it when there already is one.</summary>
+    public void SetOffer(OfferDetails details)
+    {
+        if (Offer is not null)
+        {
+            Offer.Update(details);
+            return;
+        }
+
+        if (Status != ApplicationStatus.Offer)
+        {
+            throw new DomainException("Move the application to Offer first.");
+        }
+
+        Offer = new Offer(details);
+    }
+
+    /// <summary>Removes the offer.</summary>
+    public void RemoveOffer() => Offer = null;
 
     private void ChangeApplyDate(DateOnly? newDate, DateOnly today)
     {

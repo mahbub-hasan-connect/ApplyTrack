@@ -69,6 +69,7 @@ export interface Application extends ApplicationFields {
   timeline: StatusChange[]
   /** Latest first. */
   interviews: Interview[]
+  offer: Offer | null
 }
 
 export interface ApplicationListItem {
@@ -153,4 +154,28 @@ export interface StarStoryFields {
 
 export interface StarStory extends StarStoryFields {
   id: string
+}
+
+export interface OfferFields {
+  monthlySalary: number
+  currency: string
+  yearlyBonus: number
+  startsOn: string | null
+  decideBy: string | null
+  hasHealthInsurance: boolean
+  hasProvidentFund: boolean
+  hasPaidLeave: boolean
+  hasTransport: boolean
+  hasLunch: boolean
+  hasTrainingBudget: boolean
+  hasFlexibleHours: boolean
+  pros: string | null
+  cons: string | null
+}
+
+export interface Offer extends OfferFields {
+  applicationId: string
+  company: string
+  role: string
+  yearlyTotal: number
 }

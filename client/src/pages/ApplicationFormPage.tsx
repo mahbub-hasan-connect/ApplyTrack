@@ -12,7 +12,7 @@ import { SelectField } from '../components/SelectField'
 import { useToast } from '../components/Toast'
 import { LoadError, Loading, Section, TwoColumns } from '../components/ui'
 import { clearDraft, draftKey, readDraft, saveDraft, type FormValues } from '../drafts'
-import { today } from '../format'
+import { today, toNumber } from '../format'
 import { CURRENCIES, JOB_TYPE_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
@@ -56,9 +56,6 @@ const toValues = (a: Application | null): FormValues => ({
   recruiterLinkedIn: a?.recruiterLinkedIn ?? '',
   notes: a?.notes ?? '',
 })
-
-/** People type "25,000", so commas and spaces are fine. */
-const toNumber = (text: string) => (text.trim() === '' ? null : Number(text.replace(/[,\s]/g, '')))
 
 const isWebAddress = (text: string) => text.trim() === '' || /^https?:\/\/\S+$/i.test(text.trim())
 
