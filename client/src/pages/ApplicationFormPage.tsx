@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { applicationsApi, cvVersionsApi } from '../api/endpoints'
-import type { Application, ApplicationFields, ApplicationStatus, CvVersion, JobSource, JobType, WorkModel } from '../api/types'
+import type { Application, ApplicationFields, ApplicationStatus, CvVersion, JobSource, JobType, RoleArea, WorkModel } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { CheckField } from '../components/CheckField'
 import { Page } from '../components/Page'
@@ -14,7 +14,7 @@ import { useToast } from '../components/Toast'
 import { LoadError, Loading, Section, TwoColumns } from '../components/ui'
 import { clearDraft, draftKey, readDraft, saveDraft, type FormValues } from '../drafts'
 import { followUpDay, formatDate, today, toNumber } from '../format'
-import { CURRENCIES, JOB_TYPE_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
+import { CURRENCIES, JOB_TYPE_LABELS, ROLE_AREA_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
 /** "Add application" and "Edit application". */
@@ -42,6 +42,7 @@ const toValues = (a: Application | null): FormValues => ({
   location: a?.location ?? '',
   jobType: a?.jobType ?? '',
   workModel: a?.workModel ?? '',
+  roleArea: a?.roleArea ?? '',
   status: a?.status ?? 'Saved',
   appliedOn: a ? (a.appliedOn ?? '') : today(),
   statusOn: today(),
@@ -184,6 +185,7 @@ function ApplicationForm({ application, cvVersions }: { application: Application
           <TwoColumns>
             {text('company', 'Company, required', 100, { required: true })}
             {text('role', 'Role, required', 100, { required: true })}
+            {select('roleArea', 'Role type', optionsOf(ROLE_AREA_LABELS), 'Choose from the role')}
             {text('jobUrl', 'Job link', 500, { type: 'url' })}
             {text('location', 'Location', 100)}
             {select('jobType', 'Job type', optionsOf(JOB_TYPE_LABELS), 'Choose')}
@@ -253,6 +255,7 @@ const toFields = (v: FormValues): ApplicationFields => ({
   location: v.location || null,
   jobType: (v.jobType || null) as JobType | null,
   workModel: (v.workModel || null) as WorkModel | null,
+  roleArea: (v.roleArea || null) as RoleArea | null,
   salaryMin: toNumber(v.salaryMin),
   salaryMax: toNumber(v.salaryMax),
   currency: v.currency,

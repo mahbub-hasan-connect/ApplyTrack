@@ -22,6 +22,20 @@ export const StatusDot = ({ status }: { status: ApplicationStatus }) => (
   <Box component="span" sx={{ flex: 'none', width: 8, height: 8, borderRadius: '50%', bgcolor: `status.${status}` }} />
 )
 
+/** The soft shadow under every card. */
+export const CARD_SHADOW = '0 1px 2px rgba(16, 32, 96, 0.04), 0 6px 18px rgba(16, 32, 96, 0.05)'
+
+/** The first letter of a company on a square in the colour of the status. */
+export const CompanyMark = ({ company, status }: { company: string; status: ApplicationStatus }) => (
+  <Box
+    component="span"
+    aria-hidden="true"
+    sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: 40, height: 40, borderRadius: '12px', fontSize: 17, fontWeight: 600, color: 'text.primary', bgcolor: `color-mix(in srgb, var(--mui-palette-status-${status}) 18%, var(--mui-palette-card))` }}
+  >
+    {[...company][0].toUpperCase()}
+  </Box>
+)
+
 /** A titled part of a page: the title on the left, the content on the right, a thin line above. */
 export function Section({ title, first, children }: { title: string; first?: boolean; children: ReactNode }) {
   return (
@@ -89,7 +103,7 @@ export const LoadError = ({ message, onRetry }: { message: string; onRetry: () =
 /** Shown when there is nothing to list: what is missing and one clear next step. */
 export function EmptyState({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return (
-    <Box sx={{ py: 9, borderTop: 1, borderColor: 'divider' }}>
+    <Box sx={{ py: 6 }}>
       <Typography variant="h2">{title}</Typography>
       {text && <Typography sx={{ mt: 1.5, maxWidth: 420, lineHeight: '22px', color: 'text.secondary' }}>{text}</Typography>}
       {action && <Box sx={{ mt: 2.5 }}>{action}</Box>}

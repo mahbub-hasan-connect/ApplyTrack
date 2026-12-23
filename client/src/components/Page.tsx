@@ -5,38 +5,71 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
 import { useColorScheme } from '@mui/material/styles'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { Icon } from './Icon'
 
-/**
- * One page: its title with the theme, account and "Add application" buttons, then its content.
- * `tabTitle` is the browser tab name when it differs from the visible title.
- */
-export function Page({ title, tabTitle, showAdd = true, children }: { title: string; tabTitle?: string; showAdd?: boolean; children: ReactNode }) {
+interface Props {
+  title: string
+  /** The browser tab name when it differs from the visible title. */
+  tabTitle?: string
+  showAdd?: boolean
+  /** Filters or tabs that stay visible together with the title. */
+  tools?: ReactNode
+  /** A pale background, for a page made of cards. */
+  onCanvas?: boolean
+  children: ReactNode
+}
+
+const inner = { maxWidth: 1160, mx: 'auto' } as const
+const sides = { px: { xs: 2.5, md: 6 } } as const
+
+/** One page: a bar that stays at the top with the title, the main buttons and the page's own tools, then the content. */
+export function Page({ title, tabTitle, showAdd = true, tools, onCanvas, children }: Props) {
+  const bar = useRef<HTMLElement>(null)
+
   useEffect(() => {
     document.title = `${tabTitle ?? title} · ApplyTrack`
   }, [title, tabTitle])
 
+  // When the keyboard moves to something under the bar, the browser scrolls it to just below the bar.
+  useEffect(() => {
+    const root = document.documentElement
+    const element = bar.current!
+    const observer = new ResizeObserver(() => (root.style.scrollPaddingTop = `${element.offsetHeight + 8}px`))
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      root.style.scrollPaddingTop = ''
+    }
+  }, [])
+
   return (
-    <>
-      <Box component="header" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, py: { xs: 2, md: 3.5 } }}>
-        <Typography variant="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          {title}
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 'none' }}>
-          <ThemeButton />
-          <AccountMenu />
-          {showAdd && (
-            <Button component={Link} to="/applications/new" variant="contained" sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
-              Add application
-            </Button>
-          )}
+    <Box sx={{ minHeight: '100%', bgcolor: onCanvas ? 'canvas' : undefined }}>
+      <Box component="header" ref={bar} sx={{ ...sides, position: 'sticky', top: 0, zIndex: 'appBar', bgcolor: 'background.default', borderBottom: 1, borderColor: 'divider' }}>
+        <Box sx={{ ...inner, pt: { xs: 1.5, md: tools ? 3.5 : 2.5 }, pb: { xs: 1.5, md: 2.5 }, display: 'grid', gap: { xs: 1.5, md: 3.5 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minWidth: 0 }}>
+            <Typography variant="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              {title}
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 'none' }}>
+              {showAdd && (
+                <Button component={Link} to="/applications/new" variant="contained" startIcon={<Icon name="add" />} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+                  Add application
+                </Button>
+              )}
+              <ThemeButton />
+              <AccountMenu />
+            </Box>
+          </Box>
+          {tools && <Box sx={{ minWidth: 0 }}>{tools}</Box>}
         </Box>
       </Box>
-      {children}
-    </>
+      <Box sx={{ ...sides, pt: 3, pb: { xs: 4, md: 6 } }}>
+        <Box sx={inner}>{children}</Box>
+      </Box>
+    </Box>
   )
 }
 

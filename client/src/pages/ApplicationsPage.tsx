@@ -13,17 +13,17 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { applicationsApi, cvVersionsApi, exportApi } from '../api/endpoints'
-import type { ApplicationListItem } from '../api/types'
+import type { ApplicationList, ApplicationListItem, RoleArea } from '../api/types'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { SelectField } from '../components/SelectField'
 import { useToast } from '../components/Toast'
 import { EmptyState, LoadError, Loading, StatusLabel } from '../components/ui'
 import { formatDate, plural } from '../format'
-import { JOB_TYPE_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
+import { JOB_TYPE_LABELS, ROLE_AREA_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
-const FILTERS = ['q', 'status', 'source', 'jobType', 'workModel', 'cvVersionId']
+const FILTERS = ['q', 'status', 'source', 'jobType', 'workModel', 'cvVersionId', 'roleArea']
 
 /** Each sort has one natural direction: newest first for dates, the nearest deadline, A to Z. */
 const SORTS: Option[] = [
@@ -40,6 +40,11 @@ export function ApplicationsPage() {
   const query = params.toString()
   const { data, error, loading, reload } = useLoad(() => applicationsApi.list(new URLSearchParams(query)), [query])
   const cvVersions = useLoad(cvVersionsApi.list, []).data ?? []
+
+  // On a phone the drop-down filters are behind a button, so the list keeps most of the screen.
+  const [showFilters, setShowFilters] = useState(false)
+  const onPhone = { xs: showFilters ? 'block' : 'none', md: 'block' }
+  const chosen = FILTERS.filter((name) => name !== 'q' && name !== 'roleArea' && params.has(name)).length
 
   const filtered = FILTERS.some((name) => params.has(name))
   const sort = `${params.get('sort') ?? 'updated'}.${params.get('dir') ?? 'desc'}`
@@ -74,19 +79,26 @@ export function ApplicationsPage() {
       options={options}
       value={params.get(name) ?? ''}
       onChange={(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change({ [name]: e.target.value })}
-      sx={{ width: { xs: '100%', md: 'auto' }, maxWidth: { md: 156 } }}
+      sx={{ display: onPhone, width: { xs: '100%', md: 'auto' }, maxWidth: { md: 156 } }}
     />
   )
 
-  return (
-    <Page title="Applications">
-      <Box sx={{ display: { xs: 'grid', md: 'flex' }, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', flexWrap: 'wrap', gap: 1, pb: 2.5 }}>
-        <SearchField value={params.get('q') ?? ''} onSearch={(q) => change({ q }, true)} />
+  const tools = (
+    <Box sx={{ display: 'grid', gap: 1 }}>
+      <Box sx={{ display: { xs: 'grid', md: 'flex' }, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+        <Box sx={{ gridColumn: '1 / -1', display: 'flex', gap: 1, flex: { md: '1 1 120px' }, minWidth: 0 }}>
+          <SearchField value={params.get('q') ?? ''} onSearch={(q) => change({ q }, true)} />
+          <Button variant="outlined" color="inherit" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} sx={{ display: { md: 'none' }, flex: 'none' }}>
+            {chosen > 0 ? `Filters, ${chosen}` : 'Filters'}
+          </Button>
+        </Box>
         {filter('status', 'Status', 'Any status', sameOptions(STATUSES))}
         {filter('source', 'Source', 'Any source', optionsOf(SOURCE_LABELS))}
         {filter('jobType', 'Job type', 'Any type', optionsOf(JOB_TYPE_LABELS))}
         {filter('workModel', 'Work model', 'Any work model', optionsOf(WORK_MODEL_LABELS))}
         {filter('cvVersionId', 'CV version', 'Any CV', cvVersions.map((c) => [c.id, c.name]))}
+      </Box>
+      <Box sx={{ display: { xs: 'grid', md: 'flex' }, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
         <SelectField
           hideLabel
           name="sort"
@@ -97,11 +109,18 @@ export function ApplicationsPage() {
             const [by, dir] = e.target.value.split('.')
             change({ sort: by, dir })
           }}
-          sx={{ width: { xs: '100%', md: 'auto' } }}
+          sx={{ display: onPhone, width: { xs: '100%', md: 'auto' }, flex: 'none' }}
         />
-        <ExportMenu query={params} rows={data?.total ?? 0} />
+        <Box sx={{ display: onPhone, flex: 'none', '& > button': { width: '100%' } }}>
+          <ExportMenu query={params} rows={data?.total ?? 0} />
+        </Box>
+        {data && <RoleAreaFilter counts={data.roleAreas} value={(params.get('roleArea') ?? '') as RoleArea | ''} onChange={(roleArea) => change({ roleArea })} />}
       </Box>
+    </Box>
+  )
 
+  return (
+    <Page title="Applications" tools={tools}>
       {error && <LoadError message={error} onRetry={reload} />}
       {!data && loading && <Loading />}
       {data && !error && data.items.length === 0 && (filtered || data.total > 0 ? (
@@ -146,6 +165,48 @@ export function ApplicationsPage() {
         </>
       )}
     </Page>
+  )
+}
+
+/** One button per kind of work that the user has, with its count. More than fit in the row scroll sideways. */
+function RoleAreaFilter({ counts, value, onChange }: { counts: ApplicationList['roleAreas']; value: RoleArea | ''; onChange: (area: RoleArea | '') => void }) {
+  const all = counts.reduce((sum, { count }) => sum + count, 0)
+  // The chosen kind stays in the row, also when the other filters leave nothing of it.
+  const areas = value && !counts.some(({ area }) => area === value) ? [...counts, { area: value, count: 0 }] : counts
+  const choices: [RoleArea | '', string, number][] = [['', 'All roles', all], ...areas.map(({ area, count }): [RoleArea, string, number] => [area, ROLE_AREA_LABELS[area], count])]
+
+  return (
+    <Box
+      role="group"
+      aria-label="Role type"
+      sx={{ gridColumn: '1 / -1', flex: 1, minWidth: 0, minHeight: 44, mx: { xs: -2.5, md: 0 }, px: { xs: 2.5, md: 0.5 }, display: 'flex', alignItems: 'center', gap: 0.75, overflowX: 'auto', scrollbarWidth: 'thin' }}
+    >
+      {choices.map(([area, label, count]) => {
+        const selected = area === value
+        return (
+          <Button
+            key={area}
+            color="inherit"
+            aria-pressed={selected}
+            onClick={() => onChange(area)}
+            sx={{
+              flex: 'none',
+              height: 36,
+              px: 1.5,
+              gap: 0.75,
+              borderRadius: 99,
+              fontSize: 14,
+              color: selected ? 'primary.contrastText' : 'text.secondary',
+              bgcolor: selected ? 'primary.main' : 'raise',
+              '&:hover': { bgcolor: selected ? 'primary.main' : 'divider' },
+              '&:focus-visible': { outlineOffset: -4, outlineColor: selected ? 'currentColor' : undefined },
+            }}
+          >
+            {label} <span>{count}</span>
+          </Button>
+        )
+      })}
+    </Box>
   )
 }
 
@@ -204,7 +265,7 @@ function SearchField({ value, onSearch }: { value: string; onSearch: (text: stri
       value={text}
       onChange={(e) => setText(e.target.value)}
       slotProps={{ htmlInput: { 'aria-label': 'Search company, role, location or notes', maxLength: 200 } }}
-      sx={{ gridColumn: '1 / -1', width: { xs: '100%', md: 'auto' }, flex: { md: '1 1 120px' } }}
+      sx={{ flex: 1, minWidth: 0 }}
     />
   )
 }
@@ -221,7 +282,7 @@ const CompanyLink = ({ item }: { item: ApplicationListItem }) => (
 )
 
 const ApplicationTable = ({ items }: { items: ApplicationListItem[] }) => (
-  <Table sx={{ display: { xs: 'none', md: 'table' }, tableLayout: 'fixed', borderTop: 1, borderColor: 'divider' }}>
+  <Table sx={{ display: { xs: 'none', md: 'table' }, tableLayout: 'fixed', mt: -1.5 }}>
     <TableHead>
       <TableRow>
         <TableCell sx={{ width: '34%' }}>Company</TableCell>
@@ -254,7 +315,7 @@ const ApplicationTable = ({ items }: { items: ApplicationListItem[] }) => (
 const ApplicationCards = ({ items }: { items: ApplicationListItem[] }) => (
   <Box sx={{ display: { md: 'none' } }}>
     {items.map((item) => (
-      <Box key={item.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.75, borderTop: 1, borderColor: 'divider' }}>
+      <Box key={item.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           <CompanyLink item={item} />
           <Typography variant="body2" sx={{ mt: 0.75, color: 'muted' }}>

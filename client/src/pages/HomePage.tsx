@@ -28,7 +28,7 @@ const FEATURES: [icon: IconName, title: string, text: string][] = [
 
 const STEPS = [
   ['Add a job', 'Save one you want to apply for, or one you already sent. Keep the link, salary, notes and CV version with it.'],
-  ['Move it along', 'Heard back? Move its card to the next column. Every change stays on a timeline with its date.'],
+  ['Move it along', 'Heard back? Move its card to the next status. Every change stays on a timeline with its date.'],
   ['See what to do', 'The dashboard lists what is late, what is today and what comes in the next 7 days.'],
 ]
 

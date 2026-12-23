@@ -58,7 +58,7 @@ export function InterviewItem({ interview: i, onChanged, withCompany, startOpen 
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen(!open)}
-            sx={{ font: 'inherit', textAlign: 'left', '&::after': { content: '""', position: 'absolute', inset: 0 } }}
+            sx={{ minHeight: 24, font: 'inherit', textAlign: 'left', '&::after': { content: '""', position: 'absolute', inset: 0 } }}
           >
             <Typography variant={withCompany ? 'h2' : 'h3'} component={withCompany ? 'h2' : 'h3'}>
               {ROUND_LABELS[i.round]}

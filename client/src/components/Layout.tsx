@@ -31,10 +31,8 @@ export function Layout() {
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ flex: 1, display: 'flex' }}>
         <Sidebar />
-        <Box component="main" sx={{ flex: 1, minWidth: 0, px: { xs: 2.5, md: 6 }, pb: { xs: 4, md: 6 } }}>
-          <Box sx={{ maxWidth: 1160, mx: 'auto' }}>
-            <Outlet />
-          </Box>
+        <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
+          <Outlet />
         </Box>
       </Box>
       <BottomBar />

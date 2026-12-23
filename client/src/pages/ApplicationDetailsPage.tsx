@@ -17,7 +17,7 @@ import { useToast } from '../components/Toast'
 import { Facts, LoadError, Loading, Section, StatusLabel, TextBlock } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
 import { formatDate, formatMoney, formatSalary } from '../format'
-import { BENEFITS, JOB_TYPE_LABELS, SOURCE_LABELS, WORK_MODEL_LABELS } from '../labels'
+import { BENEFITS, JOB_TYPE_LABELS, ROLE_AREA_LABELS, SOURCE_LABELS, WORK_MODEL_LABELS } from '../labels'
 import { useLoad } from '../useLoad'
 
 /** Everything about one application. */
@@ -70,6 +70,7 @@ function Details({ application: a, onChanged, onReload }: Props & { onReload: ()
                 ['Deadline', a.deadlineOn && formatDate(a.deadlineOn)],
                 ['Source', SOURCE_LABELS[a.source]],
                 ['Location', a.location],
+                ['Role type', a.roleArea && ROLE_AREA_LABELS[a.roleArea]],
                 ['Job type', a.jobType && JOB_TYPE_LABELS[a.jobType]],
                 ['Work model', a.workModel && WORK_MODEL_LABELS[a.workModel]],
                 ['Salary', formatSalary(a.salaryMin, a.salaryMax, a.currency)],

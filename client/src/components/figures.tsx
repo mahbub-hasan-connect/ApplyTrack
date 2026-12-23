@@ -8,11 +8,10 @@ export const Figures = ({ label, stack, children }: { label: string; stack?: boo
     aria-label={label}
     sx={{
       m: 0,
-      py: 3,
+      pb: 3,
       display: 'grid',
       gridTemplateColumns: { xs: stack ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', md: `repeat(${children.length}, minmax(0, 1fr))` },
       rowGap: 3,
-      borderTop: 1,
       borderBottom: 1,
       borderColor: 'divider',
       '& > div + div': { md: { pl: 3, borderLeft: 1, borderColor: 'divider' } },

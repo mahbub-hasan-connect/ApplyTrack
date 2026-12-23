@@ -4,28 +4,29 @@ import Button from '@mui/material/Button'
 import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { boardApi } from '../api/endpoints'
 import type { ApplicationStatus, BoardCard, BoardColumn } from '../api/types'
 import { MoveToMenu } from '../components/MoveToMenu'
 import { Page } from '../components/Page'
-import { Tabs } from '../components/Tabs'
-import { EmptyState, LoadError, Loading, StatusDot } from '../components/ui'
+import { CARD_SHADOW, CompanyMark, EmptyState, LoadError, Loading, StatusDot } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
 import { daysBetween, formatDayMonth, formatWhen, plural, today } from '../format'
-import { SOURCE_LABELS, WORK_MODEL_LABELS, moveTargets } from '../labels'
+import { SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, moveTargets } from '../labels'
 import { useLoad } from '../useLoad'
 
-/** The Kanban board: drag a card to another column, or use its "Move to" menu. */
+/** The board: every status in the bar at the top, and the cards of the chosen one below it. */
 export function BoardPage() {
   const { data, error, reload } = useLoad(boardApi.get, [])
+  if (data && !error && data.some((c) => c.count > 0)) return <Board saved={data} reload={reload} />
+
   return (
     <Page title="Board">
       {error ? (
         <LoadError message={error} onRetry={reload} />
       ) : !data ? (
         <Loading />
-      ) : data.every((c) => c.count === 0) ? (
+      ) : (
         <EmptyState
           title="Your board is empty"
           text="Every application you add becomes a card here."
@@ -35,19 +36,20 @@ export function BoardPage() {
             </Button>
           }
         />
-      ) : (
-        <Board saved={data} reload={reload} />
       )}
     </Page>
   )
 }
 
 function Board({ saved, reload }: { saved: BoardColumn[]; reload: () => Promise<void> }) {
-  // The card that was just dropped, shown in its new column while the server is answering.
+  // The card that was just moved, shown in its new place while the server is answering.
   const [moved, setMoved] = useState<{ id: string; to: ApplicationStatus } | null>(null)
   const [dragged, setDragged] = useState<BoardCard | null>(null)
-  // On a phone only one column is visible.
-  const [shown, setShown] = useState<ApplicationStatus>(() => saved.find((c) => c.count > 0)!.status)
+
+  // The chosen status is in the address, so "back" from an application returns to it.
+  const [params, setParams] = useSearchParams()
+  const [first] = useState(() => saved.find((c) => c.count > 0)!.status)
+  const shown = STATUSES.find((s) => s === params.get('status')) ?? first
 
   const { move, dialog } = useMoveStatus({
     onSend: (id, to) => setMoved({ id, to }),
@@ -55,52 +57,60 @@ function Board({ saved, reload }: { saved: BoardColumn[]; reload: () => Promise<
     onRefused: () => setMoved(null),
   })
 
-  // A small distance first, so a click on the link or the menu is not taken for a drag.
+  // A small distance first, so a click on a card or its menu is not taken for a drag.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const columns = moved ? place(saved, moved.id, moved.to) : saved
-  const targets = dragged && [dragged.status, ...moveTargets(dragged.status, dragged.appliedOn)]
+  const cards = columns.find((c) => c.status === shown)!.cards
+  const targets = dragged && moveTargets(dragged.status, dragged.appliedOn)
 
   const drop = ({ over }: DragEndEvent) => {
     setDragged(null)
     const to = over?.id as ApplicationStatus | undefined
-    if (dragged && to && to !== dragged.status && targets!.includes(to)) move(dragged, to)
+    if (dragged && to && targets!.includes(to)) move(dragged, to)
   }
 
-  return (
-    <>
-      <Box sx={{ display: { md: 'none' } }}>
-        <Tabs label="Status" options={columns.map((c) => [c.status, `${c.status} ${c.cards.length}`] as const)} value={shown} onChange={setShown} />
-      </Box>
+  const statusBar = (
+    <Box role="group" aria-label="Status" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(4, minmax(0, 1fr))', md: 'repeat(7, minmax(0, 1fr))' }, gap: { xs: 0.75, md: 1 } }}>
+      {columns.map((column) => (
+        <StatusTile
+          key={column.status}
+          status={column.status}
+          count={column.cards.length}
+          selected={column.status === shown}
+          forbidden={targets !== null && !targets.includes(column.status)}
+          onSelect={() => setParams({ status: column.status }, { replace: true })}
+        />
+      ))}
+    </Box>
+  )
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={pointerWithin}
-        onDragStart={({ active }) => setDragged(columns.flatMap((c) => c.cards).find((c) => c.id === active.id) ?? null)}
-        onDragEnd={drop}
-        onDragCancel={() => setDragged(null)}
-      >
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(7, minmax(136px, 1fr))' },
-            gap: 1.5,
-            borderTop: 1,
-            borderColor: 'divider',
-            pt: 2.5,
-            pb: 1,
-            overflowX: { md: 'auto' },
-          }}
-        >
-          {columns.map((column) => (
-            <Column key={column.status} column={column} shown={column.status === shown} forbidden={targets !== null && !targets.includes(column.status)} onMove={move} />
-          ))}
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      autoScroll={false}
+      onDragStart={({ active }) => setDragged(cards.find((c) => c.id === active.id) ?? null)}
+      onDragEnd={drop}
+      onDragCancel={() => setDragged(null)}
+    >
+      <Page title="Board" tools={statusBar}>
+        <Box component="section" aria-label={shown}>
+          {cards.length === 0 ? (
+            <EmptyState title={`Nothing in ${shown}`} text="Choose another status above, or move a card here." />
+          ) : (
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 264px), 1fr))', gap: 2 }}>
+              {cards.map((card) => (
+                <DraggableCard key={card.id} card={card} onMove={move} />
+              ))}
+            </Box>
+          )}
         </Box>
-        {/* The copy that follows the pointer. */}
-        <DragOverlay>{dragged && <CardBox card={dragged} />}</DragOverlay>
-      </DndContext>
+      </Page>
+      {/* The copy that follows the pointer. */}
+      <DragOverlay zIndex={1200}>{dragged && <CardBox card={dragged} />}</DragOverlay>
       {dialog}
-    </>
+    </DndContext>
   )
 }
 
@@ -114,82 +124,108 @@ function place(columns: BoardColumn[], id: string, to: ApplicationStatus): Board
   }))
 }
 
-interface ColumnProps {
-  column: BoardColumn
-  shown: boolean
+interface TileProps {
+  status: ApplicationStatus
+  count: number
+  selected: boolean
   forbidden: boolean
-  onMove: (card: BoardCard, to: ApplicationStatus) => void
+  onSelect: () => void
 }
 
-function Column({ column, shown, forbidden, onMove }: ColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({ id: column.status, disabled: forbidden })
+/** One status in the bar: a click shows its cards, and a card can be dropped on it. */
+function StatusTile({ status, count, selected, forbidden, onSelect }: TileProps) {
+  const { setNodeRef, isOver } = useDroppable({ id: status, disabled: forbidden })
   return (
-    <Box
-      component="section"
+    <Button
       ref={setNodeRef}
-      aria-label={column.status}
+      color="inherit"
+      aria-pressed={selected}
+      onClick={onSelect}
       sx={{
-        display: { xs: shown ? 'flex' : 'none', md: 'flex' },
-        flexDirection: 'column',
-        gap: 1,
-        minHeight: { xs: 240, md: 560 },
-        borderRadius: 1,
+        minWidth: 0,
+        height: { xs: 48, md: 52 },
+        px: { xs: 0.5, md: 1.25 },
+        flexDirection: { xs: 'column-reverse', md: 'row' },
+        gap: { xs: 0, md: 1 },
+        fontSize: { xs: 12, md: 14 },
+        lineHeight: { xs: '16px', md: '20px' },
+        border: 1,
+        borderColor: selected ? `status.${status}` : 'divider',
+        bgcolor: selected || isOver ? `color-mix(in srgb, var(--mui-palette-status-${status}) ${isOver ? 24 : 10}%, var(--mui-palette-background-default))` : 'background.default',
+        color: selected ? 'text.primary' : 'text.secondary',
+        boxShadow: selected ? `inset 0 -3px 0 var(--mui-palette-status-${status})` : 'none',
         opacity: forbidden ? 0.35 : 1,
-        outline: isOver ? '2px solid' : 'none',
-        outlineColor: 'primary.main',
-        outlineOffset: 4,
-        transition: 'opacity .15s',
+        transition: 'opacity .15s, background-color .15s',
+        '&:hover': { bgcolor: 'raise' },
       }}
     >
-      <Typography variant="h3" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-        <StatusDot status={column.status} />
-        {column.status}
-        <Box component="span" sx={{ fontWeight: 400, color: 'muted' }}>
-          {column.cards.length}
-        </Box>
-      </Typography>
-      {column.cards.map((card) => (
-        <DraggableCard key={card.id} card={card} onMove={onMove} />
-      ))}
-      {column.cards.length === 0 && (
-        <Typography variant="body2" sx={{ display: { md: 'none' }, color: 'muted' }}>
-          No applications here
-        </Typography>
-      )}
-    </Box>
+      <Box component="span" sx={{ display: { xs: 'none', md: 'flex' } }}>
+        <StatusDot status={status} />
+      </Box>
+      <span>{status}</span>
+      <Box component="span" sx={{ ml: { md: 'auto' }, fontSize: 15, fontWeight: 600, color: 'text.primary' }}>
+        {count}
+      </Box>
+    </Button>
   )
 }
 
-function DraggableCard({ card, onMove }: { card: BoardCard; onMove: ColumnProps['onMove'] }) {
+type OnMove = (card: BoardCard, to: ApplicationStatus) => void
+
+function DraggableCard({ card, onMove }: { card: BoardCard; onMove: OnMove }) {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: card.id })
   return (
-    <Box ref={setNodeRef} {...listeners} sx={{ opacity: isDragging ? 0.4 : 1, cursor: 'grab' }}>
+    <Box ref={setNodeRef} {...listeners} sx={{ display: 'grid', opacity: isDragging ? 0.4 : 1 }}>
       <CardBox card={card} onMove={onMove} />
     </Box>
   )
 }
 
-function CardBox({ card, onMove }: { card: BoardCard; onMove?: ColumnProps['onMove'] }) {
+/** A card. Its link covers the whole card, so a click anywhere opens the application; only "Move to" lies above it. */
+function CardBox({ card, onMove }: { card: BoardCard; onMove?: OnMove }) {
   return (
-    <Box component="article" sx={{ p: '12px 12px 4px', border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.default', overflowWrap: 'anywhere' }}>
-      <Link
-        component={RouterLink}
-        to={`/applications/${card.id}`}
-        draggable={false}
-        underline="none"
-        sx={{ fontWeight: 500, color: 'text.primary', '&:hover': { color: 'primary.main' } }}
-      >
-        {card.company}
-      </Link>
-      <Typography variant="body2" sx={{ mt: 0.25, color: 'text.secondary' }}>
-        {card.role}
-      </Typography>
-      <Typography sx={{ mt: 1, fontSize: 13, lineHeight: '18px', color: 'muted' }}>
-        {[card.workModel && WORK_MODEL_LABELS[card.workModel], SOURCE_LABELS[card.source]].filter(Boolean).join(', ')}
-        <br />
-        {nearestDate(card)}
-      </Typography>
-      <MoveToMenu item={card} onMove={(to) => onMove?.(card, to)} sx={{ ml: -1, px: 1, fontSize: 14, fontWeight: 400, color: 'text.secondary' }} />
+    <Box
+      component="article"
+      sx={{
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        p: '16px 16px 8px',
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: '14px',
+        bgcolor: 'card',
+        boxShadow: CARD_SHADOW,
+        overflowWrap: 'anywhere',
+        transition: 'border-color .15s',
+        '&:hover': { borderColor: 'primary.main' },
+      }}
+    >
+      <Box sx={{ display: 'flex', gap: 1.5, mb: 1.5 }}>
+        <CompanyMark company={card.company} status={card.status} />
+        <Box sx={{ minWidth: 0 }}>
+          <Link
+            component={RouterLink}
+            to={`/applications/${card.id}`}
+            draggable={false}
+            underline="none"
+            sx={{ fontWeight: 500, color: 'text.primary', '&::after': { content: '""', position: 'absolute', inset: 0, borderRadius: '14px' }, '&:focus-visible': { outline: 'none' }, '&:focus-visible::after': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 } }}
+          >
+            {card.company}
+          </Link>
+          <Typography variant="body2" sx={{ mt: 0.25, color: 'text.secondary' }}>
+            {card.role}
+          </Typography>
+        </Box>
+      </Box>
+      <Box sx={{ mt: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <Typography sx={{ minWidth: 0, fontSize: 13, lineHeight: '18px', color: 'muted' }}>
+          {nearestDate(card)}
+          <br />
+          {[card.workModel && WORK_MODEL_LABELS[card.workModel], SOURCE_LABELS[card.source]].filter(Boolean).join(', ')}
+        </Typography>
+        <MoveToMenu item={card} onMove={(to) => onMove?.(card, to)} sx={{ position: 'relative', flex: 'none', mr: -1, px: 1, fontSize: 14, fontWeight: 400, color: 'text.secondary' }} />
+      </Box>
     </Box>
   )
 }

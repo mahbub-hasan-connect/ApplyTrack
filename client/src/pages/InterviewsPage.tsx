@@ -27,9 +27,8 @@ export function InterviewsPage() {
   const view = VIEWS.find(([value]) => value === params.get('view'))?.[0] ?? 'upcoming'
 
   return (
-    <Page title="Interviews">
+    <Page title="Interviews" tools={<Tabs<View> label="View" options={VIEWS} value={view} onChange={(value) => setParams(value === 'upcoming' ? {} : { view: value })} />}>
       <Box sx={{ maxWidth: 880 }}>
-        <Tabs<View> label="View" options={VIEWS} value={view} onChange={(value) => setParams(value === 'upcoming' ? {} : { view: value })} />
         {view === 'stories' ? <Stories /> : <InterviewList key={view} when={view} />}
       </Box>
     </Page>

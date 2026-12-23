@@ -1,4 +1,4 @@
-import type { ApplicationStatus, InterviewMode, InterviewRound, JobSource, JobType, WorkModel } from './api/types'
+import type { ApplicationStatus, InterviewMode, InterviewRound, JobSource, JobType, RoleArea, WorkModel } from './api/types'
 
 // What each API value is called on screen. The order here is the order in menus and lists.
 
@@ -23,6 +23,20 @@ export const JOB_TYPE_LABELS: Record<JobType, string> = {
 }
 
 export const WORK_MODEL_LABELS: Record<WorkModel, string> = { Remote: 'Remote', Hybrid: 'Hybrid', Onsite: 'Onsite' }
+
+/** What kind of work a job is. */
+export const ROLE_AREA_LABELS: Record<RoleArea, string> = {
+  Software: 'Software',
+  AiData: 'AI and data',
+  ItSecurity: 'IT and security',
+  BusinessSales: 'Business and sales',
+  Marketing: 'Marketing',
+  Design: 'Design',
+  HumanResources: 'HR',
+  Finance: 'Finance',
+  Operations: 'Operations',
+  Other: 'Other',
+}
 
 export const ROUND_LABELS: Record<InterviewRound, string> = {
   HrScreen: 'HR screen',

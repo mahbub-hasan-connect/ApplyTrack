@@ -7,8 +7,8 @@ follow-ups, interviews, deadlines and offers to answer.
 
 ## What it does
 
-- **Applications** with search, filters, sort, notes, recruiter details and the CV version you sent. A half-filled form is kept as a draft on the device.
-- **Board** with one column per status. Drag a card, use the keyboard, or use "Move to". Every move can be undone.
+- **Applications** with search, filters, role types, sort, notes, recruiter details and the CV version you sent. A half-filled form is kept as a draft on the device.
+- **Board** with every status in a fixed bar and its cards in rows. Drag a card onto a status, or use "Move to". Every move can be undone.
 - **Timeline** of every status change, with dates and notes.
 - **Interviews** with prep notes, likely questions, results and a calendar file. **STAR stories** to prepare answers.
 - **Follow-ups**, with a reminder offered after you apply. Reminders show inside the app only; it sends no email.
@@ -84,7 +84,7 @@ running. It asks for a password and makes a demo account.
 dotnet test
 ```
 
-113 tests: 85 unit and 28 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
+133 tests: 105 unit and 28 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
 the end. Set `APPLYTRACK_TEST_DB` to use another server; the database name must end in `TestDb`.
 
 For the client, in `client`: `npm run build` and `npm run lint`.

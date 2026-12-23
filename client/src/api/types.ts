@@ -15,6 +15,7 @@ export interface AuthResponse {
 export type ApplicationStatus = 'Saved' | 'Applied' | 'Assessment' | 'Interview' | 'Offer' | 'Rejected' | 'Withdrawn'
 export type JobType = 'FullTime' | 'PartTime' | 'Internship' | 'Contract'
 export type WorkModel = 'Remote' | 'Hybrid' | 'Onsite'
+export type RoleArea = 'Software' | 'AiData' | 'ItSecurity' | 'BusinessSales' | 'Marketing' | 'Design' | 'HumanResources' | 'Finance' | 'Operations' | 'Other'
 export type JobSource = 'LinkedIn' | 'Bdjobs' | 'Referral' | 'CompanyWebsite' | 'Facebook' | 'Email' | 'Other'
 
 /** The form fields shared by "add" and "edit". */
@@ -25,6 +26,8 @@ export interface ApplicationFields {
   location: string | null
   jobType: JobType | null
   workModel: WorkModel | null
+  /** Null means: let the server decide from the role. */
+  roleArea: RoleArea | null
   salaryMin: number | null
   salaryMax: number | null
   currency: string
@@ -85,6 +88,7 @@ export interface ApplicationListItem {
   source: JobSource
   jobType: JobType | null
   workModel: WorkModel | null
+  roleArea: RoleArea
   location: string | null
   appliedOn: string | null
   deadlineOn: string | null
@@ -97,6 +101,8 @@ export interface ApplicationList {
   total: number
   page: number
   pageSize: number
+  /** Counts per kind of work. They ignore the filter on the kind itself. */
+  roleAreas: { area: RoleArea; count: number }[]
 }
 
 export interface CvVersion {
@@ -217,6 +223,15 @@ export interface ToDoItem {
   startsAtUtc: string | null
 }
 
+export interface RecentApplication {
+  id: string
+  company: string
+  role: string
+  status: ApplicationStatus
+  appliedOn: string | null
+  deadlineOn: string | null
+}
+
 export interface Dashboard {
   total: number
   active: number
@@ -225,6 +240,8 @@ export interface Dashboard {
   /** Oldest first; a week starts on Sunday. */
   weeks: { startsOn: string; count: number }[]
   toDo: { overdue: ToDoItem[]; today: ToDoItem[]; nextDays: ToDoItem[] }
+  /** The applications that changed last, newest first. */
+  recent: RecentApplication[]
 }
 
 export interface Insights {

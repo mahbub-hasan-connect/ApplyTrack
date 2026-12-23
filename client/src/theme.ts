@@ -7,6 +7,8 @@ import { createTheme } from '@mui/material/styles'
 interface Tokens {
   page: string
   side: string
+  canvas: string
+  card: string
   raise: string
   line: string
   field: string
@@ -17,7 +19,15 @@ interface Tokens {
   onAccent: string
   bar: string
   late: string
+  welcome: Welcome
   status: StatusColors
+}
+
+/** The coloured panel at the top of the dashboard. */
+interface Welcome {
+  from: string
+  to: string
+  text: string
 }
 
 interface StatusColors {
@@ -33,6 +43,8 @@ interface StatusColors {
 const light: Tokens = {
   page: '#ffffff',
   side: '#fafafa',
+  canvas: '#f4f6fb',
+  card: '#ffffff',
   raise: '#f0f1f3',
   line: 'rgba(22, 24, 29, 0.1)',
   field: '#868c98',
@@ -42,6 +54,7 @@ const light: Tokens = {
   accent: '#1d6fd8',
   onAccent: '#ffffff',
   bar: '#aeb4bf',
+  welcome: { from: '#1a45b0', to: '#1d6fd8', text: '#ffffff' },
   late: '#b91c1c',
   status: {
     Saved: '#64748b',
@@ -57,6 +70,8 @@ const light: Tokens = {
 const dark: Tokens = {
   page: '#141416',
   side: '#101012',
+  canvas: '#141416',
+  card: '#1c1c20',
   raise: '#232326',
   line: 'rgba(237, 237, 237, 0.1)',
   field: '#70737c',
@@ -66,6 +81,7 @@ const dark: Tokens = {
   accent: '#60a5fa',
   onAccent: '#0b1220',
   bar: '#5a5d66',
+  welcome: { from: '#1b3676', to: '#1f519c', text: '#ffffff' },
   late: '#f87171',
   status: {
     Saved: '#94a3b8',
@@ -85,10 +101,15 @@ interface ExtraColors {
   muted: string
   /** Sidebar background. */
   side: string
+  /** Page background behind cards. */
+  canvas: string
+  /** Background of a card. */
+  card: string
   /** Hover, selected and quiet panel background. */
   raise: string
   /** Neutral chart bars. */
   bar: string
+  welcome: Welcome
   /** One colour per application status. */
   status: StatusColors
 }
@@ -107,8 +128,11 @@ const paletteOf = (t: Tokens) => ({
   field: t.field,
   muted: t.muted,
   side: t.side,
+  canvas: t.canvas,
+  card: t.card,
   raise: t.raise,
   bar: t.bar,
+  welcome: t.welcome,
   status: t.status,
 })
 

@@ -3,9 +3,10 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useEffect, useRef, useState } from 'react'
-import type { Dashboard, ToDoItem } from '../api/types'
-import { addDays, formatLongDay, today, toUtc } from '../format'
+import type { ApplicationStatus, Dashboard, RecentApplication, ToDoItem } from '../api/types'
+import { addDays, today, toUtc } from '../format'
 import { Overview } from '../pages/DashboardPage'
+import { Icon } from './Icon'
 import { Sidebar } from './Layout'
 
 // The home page shows the real dashboard, drawn smaller and filled with example data. It cannot be clicked.
@@ -22,6 +23,8 @@ const toDo = (kind: ToDoItem['kind'], company: string, role: string, days: numbe
   startsAtUtc: null,
   ...more,
 })
+
+const recent = (company: string, role: string, status: ApplicationStatus, days: number): RecentApplication => ({ id: company, company, role, status, appliedOn: addDays(today(), days), deadlineOn: null })
 
 /** Made-up companies and numbers that fit together: 12 in total, 10 submitted, 6 answered. */
 function example(): Dashboard {
@@ -45,6 +48,12 @@ function example(): Dashboard {
       today: [toDo('Interview', 'Northpier Labs', 'Backend Developer', 0, { round: 'Technical', startsAtUtc: toUtc(today(), '15:30') })],
       nextDays: [toDo('FollowUp', 'Brightloom', 'Software Engineer', 2, { title: 'Follow up with Brightloom' }), toDo('Decision', 'Tidewell', 'Software Engineer', 5)],
     },
+    recent: [
+      recent('Northpier Labs', 'Backend Developer', 'Interview', -15),
+      recent('Tidewell', 'Software Engineer', 'Offer', -22),
+      recent('Brightloom', 'Software Engineer', 'Applied', -2),
+      recent('Kagoj Works', 'Junior .NET Developer', 'Assessment', -8),
+    ],
   }
 }
 
@@ -64,7 +73,7 @@ export function DashboardPreview() {
   return (
     <Box
       role="img"
-      aria-label="Example of the dashboard: totals, response rate, what to do next, and applications per week"
+      aria-label="Example of the dashboard: totals, response rate, recent applications, and what to do next"
       sx={{ border: 1, borderColor: 'divider', borderRadius: '18px', overflow: 'hidden', bgcolor: 'background.default', boxShadow: '0 24px 60px rgba(26, 60, 160, 0.16)', transform: { lg: 'perspective(1800px) rotateY(-5deg) rotateZ(1deg)' } }}
     >
       <Box sx={{ display: 'flex', gap: 1, px: 2.25, py: 1.25, borderBottom: 1, borderColor: 'divider' }}>
@@ -78,16 +87,22 @@ export function DashboardPreview() {
           sx={{ position: 'absolute', top: 0, left: 0, height: 900, transformOrigin: '0 0', display: 'flex', '& aside': { height: 'auto', position: 'static', width: 200 }, '& .MuiButton-root': { borderRadius: '10px', fontWeight: 500 } }}
         >
           <Sidebar />
-          <Box sx={{ flex: 1, minWidth: 0, px: { xs: 2.5, md: 4 } }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, py: { xs: 2, md: 3 } }}>
+          <Box sx={{ flex: 1, minWidth: 0, bgcolor: 'canvas' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: { xs: 2.5, md: 3.5 }, py: 2, bgcolor: 'background.default', borderBottom: 1, borderColor: 'divider' }}>
               <Typography variant="h1" component="div">
-                {formatLongDay(today())}
+                Dashboard
               </Typography>
-              <Button component="span" variant="contained" sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
-                Add application
-              </Button>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, color: 'text.secondary' }}>
+                <Button component="span" variant="contained" startIcon={<Icon name="add" />} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+                  Add application
+                </Button>
+                <Icon name="moon" />
+                <Icon name="account" />
+              </Box>
             </Box>
-            <Overview data={example()} />
+            <Box sx={{ px: { xs: 2.5, md: 3.5 }, py: 2.5 }}>
+              <Overview data={example()} name="Demo" />
+            </Box>
           </Box>
         </Box>
       </Box>

@@ -38,15 +38,15 @@ export function ToDoPanel({ toDo }: { toDo: Dashboard['toDo'] }) {
   ].filter((group) => group.items.length > 0)
 
   if (groups.length === 0) {
-    return <Typography sx={{ py: 3, borderTop: 1, borderColor: 'divider', color: 'text.secondary' }}>Nothing to do in the next 7 days</Typography>
+    return <Typography sx={{ color: 'text.secondary' }}>Nothing to do in the next 7 days</Typography>
   }
 
   return groups.map(({ label, items }) => {
     const open = items.filter((item) => !isDone(item)).length
     const late = label === 'Overdue' && open > 0
     return (
-      <Box key={label} sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '112px minmax(0, 1fr)' }, columnGap: 3, py: 0.5, borderTop: 1, borderColor: 'divider' }}>
-        <Typography variant="h3" sx={{ pt: { xs: 2, sm: 2.75 }, color: late ? 'error.main' : 'text.primary' }}>
+      <Box key={label} sx={{ '& + &': { mt: 1, pt: 1.5, borderTop: 1, borderColor: 'divider' } }}>
+        <Typography variant="h3" sx={{ color: late ? 'error.main' : 'text.primary' }}>
           {label}{' '}
           <Box component="span" sx={{ fontWeight: 400, color: late ? 'error.main' : 'muted' }}>
             {open}
@@ -65,7 +65,7 @@ export function ToDoPanel({ toDo }: { toDo: Dashboard['toDo'] }) {
 function Row({ item, late, done, onTick }: { item: ToDoItem; late: boolean; done: boolean; onTick: () => void }) {
   const title = titleOf(item)
   return (
-    <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 64, py: 0.75 }}>
+    <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 56, py: 0.5 }}>
       {item.kind === 'FollowUp' ? (
         <IconButton aria-label={`Done: ${title}`} aria-pressed={done} onClick={onTick} sx={{ ml: -1.5, color: done ? 'primary.main' : 'muted' }}>
           <Icon name={done ? 'done' : 'circle'} />
