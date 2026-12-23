@@ -1,0 +1,61 @@
+// Small wrapper around fetch: adds the token, sends and reads JSON, and turns the API's
+// ProblemDetails error bodies into a readable Error message.
+
+import { session } from '../auth/session'
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** Called when the server no longer accepts our token, so the app can show the sign-in page. */
+let onSessionExpired: () => void = () => {}
+export const setSessionExpiredHandler = (handler: () => void) => {
+  onSessionExpired = handler
+}
+
+export async function send(path: string, options: { method?: string; body?: unknown } = {}): Promise<Response> {
+  const headers: Record<string, string> = {}
+  const token = session.get()?.token
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
+  }
+
+  // A 401 without a token is only a wrong password, so it must not count as an expired session.
+  if (response.status === 401 && token) onSessionExpired()
+  if (!response.ok) throw new ApiError(response.status, await readError(response))
+  return response
+}
+
+export async function api<T>(path: string, options?: { method?: string; body?: unknown }): Promise<T> {
+  const response = await send(path, options)
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+}
+
+async function readError(response: Response): Promise<string> {
+  const fallback = response.status >= 500 ? 'Something went wrong on the server. Try again.' : `Request failed (${response.status}).`
+  try {
+    const body = await response.json()
+    if (body.errors) {
+      // Validation errors: { errors: { Field: ["message", ...] } }
+      return Object.values(body.errors as Record<string, string[]>).flat().join(' ')
+    }
+    return body.detail ?? (response.status >= 500 ? fallback : (body.title ?? fallback))
+  } catch {
+    return fallback
+  }
+}

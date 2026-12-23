@@ -1,0 +1,72 @@
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
+import Typography from '@mui/material/Typography'
+import { useColorScheme } from '@mui/material/styles'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { Icon } from './Icon'
+
+/**
+ * One page: its title with the theme, account and "Add application" buttons, then its content.
+ * `tabTitle` is the browser tab name when it differs from the visible title.
+ */
+export function Page({ title, tabTitle, showAdd = true, children }: { title: string; tabTitle?: string; showAdd?: boolean; children: ReactNode }) {
+  useEffect(() => {
+    document.title = `${tabTitle ?? title} · ApplyTrack`
+  }, [title, tabTitle])
+
+  return (
+    <>
+      <Box component="header" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, py: { xs: 2, md: 3.5 } }}>
+        <Typography variant="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          {title}
+        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 'none' }}>
+          <ThemeButton />
+          <AccountMenu />
+          {showAdd && (
+            <Button component={Link} to="/applications/new" variant="contained" sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+              Add application
+            </Button>
+          )}
+        </Box>
+      </Box>
+      {children}
+    </>
+  )
+}
+
+function ThemeButton() {
+  const { mode, systemMode, setMode } = useColorScheme()
+  const isDark = (mode === 'system' ? systemMode : mode) === 'dark'
+  return (
+    <IconButton aria-label={isDark ? 'Use light theme' : 'Use dark theme'} onClick={() => setMode(isDark ? 'light' : 'dark')} sx={{ color: 'text.secondary' }}>
+      <Icon name={isDark ? 'sun' : 'moon'} />
+    </IconButton>
+  )
+}
+
+function AccountMenu() {
+  const { user, signOut } = useAuth()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  return (
+    <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+      <IconButton aria-label="Account" aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(e) => setAnchor(e.currentTarget)} sx={{ color: 'text.secondary' }}>
+        <Icon name="account" />
+      </IconButton>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <Typography variant="body2" sx={{ px: 1.5, py: 1, color: 'muted', maxWidth: 240, overflowWrap: 'anywhere' }}>
+          {user?.fullName}
+        </Typography>
+        <MenuItem component={Link} to="/settings">
+          Settings
+        </MenuItem>
+        <MenuItem onClick={signOut}>Sign out</MenuItem>
+      </Menu>
+    </Box>
+  )
+}
