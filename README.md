@@ -3,7 +3,7 @@
 A private job application tracker. It keeps every job you save or apply for in one place, and shows what to do today:
 follow-ups, interviews, deadlines and offers to answer.
 
-![Dashboard](docs/screenshots/dashboard.png)
+![Home page](docs/screenshots/home.png)
 
 ## What it does
 
@@ -15,16 +15,17 @@ follow-ups, interviews, deadlines and offers to answer.
 - **Offers** compared side by side, with the yearly total. Different currencies are never compared.
 - **Dashboard and insights**: response, interview and offer rate, applications per week, and which source works best.
 - **Export** of the filtered list to Excel or CSV.
-- Light and dark theme, and a layout for phones.
+- A public home page, a light and a dark theme, and a layout for phones.
 
 | | |
 | --- | --- |
-| ![Board](docs/screenshots/board.png) | ![Applications](docs/screenshots/applications.png) |
-| ![Details](docs/screenshots/details.png) | ![Offers](docs/screenshots/offers.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Board](docs/screenshots/board.png) |
+| ![Applications](docs/screenshots/applications.png) | ![Details](docs/screenshots/details.png) |
+| ![Offers](docs/screenshots/offers.png) | |
 
 <img src="docs/screenshots/phone-dark.png" alt="Dashboard on a phone in the dark theme" width="280">
 
-The companies in the pictures are made up.
+The companies and numbers in the pictures are made up.
 
 ## Built with
 
