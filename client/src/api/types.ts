@@ -98,3 +98,20 @@ export interface CvVersion {
   isArchived: boolean
   useCount: number
 }
+
+export interface BoardCard {
+  id: string
+  company: string
+  role: string
+  status: ApplicationStatus
+  source: JobSource
+  workModel: WorkModel | null
+  appliedOn: string | null
+  deadlineOn: string | null
+}
+
+export interface BoardColumn {
+  status: ApplicationStatus
+  count: number
+  cards: BoardCard[]
+}

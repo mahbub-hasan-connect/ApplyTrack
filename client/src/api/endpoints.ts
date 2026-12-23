@@ -4,6 +4,7 @@ import type {
   ApplicationFields,
   ApplicationList,
   AuthResponse,
+  BoardColumn,
   ChangeStatus,
   CreateApplication,
   CvVersion,
@@ -31,6 +32,8 @@ export const applicationsApi = {
   changeStatus: (id: string, change: ChangeStatus) => post<Application>(`/applications/${id}/status`, change),
   undoStatus: (id: string, changeId: string) => remove<Application>(`/applications/${id}/status/${changeId}`),
 }
+
+export const boardApi = { get: () => api<BoardColumn[]>('/board') }
 
 export const cvVersionsApi = {
   list: () => api<CvVersion[]>('/cv-versions'),

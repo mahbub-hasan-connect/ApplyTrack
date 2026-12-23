@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { ApplicationDetailsPage } from './pages/ApplicationDetailsPage'
 import { ApplicationFormPage } from './pages/ApplicationFormPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
+import { BoardPage } from './pages/BoardPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SignInPage } from './pages/SignInPage'
@@ -34,6 +35,7 @@ export default function App() {
       <Route path="/signup" element={<Navigate to="/" replace />} />
       <Route element={<Layout />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/board" element={<BoardPage />} />
         <Route path="/applications" element={<ApplicationsPage />} />
         <Route path="/applications/new" element={<ApplicationFormPage />} />
         <Route path="/applications/:id" element={<ApplicationDetailsPage />} />

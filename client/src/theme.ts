@@ -185,7 +185,7 @@ export const theme = createTheme({
         }),
       },
     },
-    MuiFormHelperText: { styleOverrides: { root: { margin: '6px 0 0', fontSize: 14 } } },
+    MuiFormHelperText: { styleOverrides: { root: { margin: '6px 0 0', fontSize: 14, overflowWrap: 'anywhere' } } },
     MuiMenu: { styleOverrides: { paper: { marginTop: 4, minWidth: 176 }, list: { padding: 6 } } },
     MuiMenuItem: { styleOverrides: { root: { minHeight: 44, padding: '0 12px', borderRadius: 6, fontSize: 15 } } },
     MuiPopover: {

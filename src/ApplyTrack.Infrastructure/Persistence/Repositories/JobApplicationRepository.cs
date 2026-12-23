@@ -28,6 +28,13 @@ internal sealed class JobApplicationRepository(AppDbContext dbContext) : IJobApp
         return (items, total);
     }
 
+    public async Task<IReadOnlyList<JobApplication>> ListAllAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await dbContext.JobApplications
+            .AsNoTracking()
+            .Include("_timeline")
+            .Where(a => a.UserId == userId)
+            .ToListAsync(cancellationToken);
+
     public void Add(JobApplication application) => dbContext.JobApplications.Add(application);
 
     public void Remove(JobApplication application) => dbContext.JobApplications.Remove(application);

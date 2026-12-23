@@ -1,5 +1,6 @@
 using System.Net;
 using ApplyTrack.Application.Features.Applications;
+using ApplyTrack.Application.Features.Board;
 using ApplyTrack.Application.Features.CvVersions;
 using ApplyTrack.Domain.Enums;
 
@@ -82,6 +83,24 @@ public sealed class ApplicationTests(ApiFixture api)
         Assert.Equal(0, (await other.ReadAsync<ApplicationListResponse>("/api/applications")).Total);
         Assert.Empty(await other.ReadAsync<List<CvVersionResponse>>("/api/cv-versions"));
         Assert.Equal("Acme", (await owner.ReadAsync<ApplicationResponse>(url)).Company);
+    }
+
+    [Fact]
+    public async Task Board_has_all_seven_columns_newest_change_first_and_only_own_cards()
+    {
+        var client = await api.NewUserAsync();
+        var first = await client.SendAsync<ApplicationResponse>(HttpMethod.Post, "/api/applications", New("First"));
+        await client.SendAsync<ApplicationResponse>(HttpMethod.Post, "/api/applications", New("Second"));
+        await client.SendAsync<ApplicationResponse>(HttpMethod.Post, $"/api/applications/{first.Id}/status", new ChangeStatusRequest(ApplicationStatus.Rejected));
+        await client.SendAsync<ApplicationResponse>(HttpMethod.Post, "/api/applications", New("Third"));
+
+        var board = await client.ReadAsync<List<BoardColumn>>("/api/board");
+        Assert.Equal(Enum.GetValues<ApplicationStatus>(), board.Select(c => c.Status));
+        Assert.Equal([0, 2, 0, 0, 0, 1, 0], board.Select(c => c.Count));
+        Assert.Equal(["Third", "Second"], board[1].Cards.Select(c => c.Company));
+
+        var other = await api.NewUserAsync();
+        Assert.All(await other.ReadAsync<List<BoardColumn>>("/api/board"), c => Assert.Empty(c.Cards));
     }
 
     [Fact]

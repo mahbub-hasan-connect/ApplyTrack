@@ -1,5 +1,6 @@
 using ApplyTrack.Application.Features.Applications;
 using ApplyTrack.Application.Features.Auth;
+using ApplyTrack.Application.Features.Board;
 using ApplyTrack.Application.Features.CvVersions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +16,7 @@ public static class DependencyInjection
     {
         services.AddScoped<AuthService>();
         services.AddScoped<ApplicationService>();
+        services.AddScoped<BoardService>();
         services.AddScoped<CvVersionService>();
         return services;
     }

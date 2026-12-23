@@ -18,6 +18,9 @@ public interface IJobApplicationRepository
         ApplicationListQuery query,
         CancellationToken cancellationToken = default);
 
+    /// <summary>All applications of the user with their timelines, for reading only.</summary>
+    Task<IReadOnlyList<JobApplication>> ListAllAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Marks a new application to be inserted on the next save.</summary>
     void Add(JobApplication application);
 
