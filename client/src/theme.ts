@@ -204,6 +204,12 @@ export const theme = createTheme({
     MuiDialogTitle: { styleOverrides: { root: { padding: '24px 24px 0', fontSize: 18, lineHeight: '24px', fontWeight: 500 } } },
     MuiDialogContent: { styleOverrides: { root: { padding: '20px 24px 0 !important' } } },
     MuiDialogActions: { styleOverrides: { root: { padding: 24, gap: 8 } } },
+    MuiTableCell: {
+      styleOverrides: {
+        root: ({ theme }) => ({ padding: '14px 16px 14px 0', fontSize: 15, lineHeight: '20px', borderColor: theme.vars!.palette.divider }),
+        head: ({ theme }) => ({ fontSize: 14, fontWeight: 400, color: theme.vars!.palette.muted }),
+      },
+    },
     MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS } } },
     MuiSnackbarContent: {
       styleOverrides: {

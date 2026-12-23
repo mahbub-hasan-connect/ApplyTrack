@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { setSessionExpiredHandler } from '../api/client'
 import type { UserAccount } from '../api/types'
+import { clearAllDrafts } from '../drafts'
 import { session, type Session } from './session'
 
 // App-wide state: who is signed in.
@@ -27,6 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(() => {
+    const current = session.get()
+    if (current) clearAllDrafts(current.user.id)
     session.clear()
     setExpired(false)
     setUser(null)

@@ -11,3 +11,90 @@ export interface AuthResponse {
   expiresAtUtc: string
   user: UserAccount
 }
+
+export type ApplicationStatus = 'Saved' | 'Applied' | 'Assessment' | 'Interview' | 'Offer' | 'Rejected' | 'Withdrawn'
+export type JobType = 'FullTime' | 'PartTime' | 'Internship' | 'Contract'
+export type WorkModel = 'Remote' | 'Hybrid' | 'Onsite'
+export type JobSource = 'LinkedIn' | 'Bdjobs' | 'Referral' | 'CompanyWebsite' | 'Facebook' | 'Email' | 'Other'
+
+/** The form fields shared by "add" and "edit". */
+export interface ApplicationFields {
+  company: string
+  role: string
+  jobUrl: string | null
+  location: string | null
+  jobType: JobType | null
+  workModel: WorkModel | null
+  salaryMin: number | null
+  salaryMax: number | null
+  currency: string
+  source: JobSource
+  appliedOn: string | null
+  deadlineOn: string | null
+  cvVersionId: string | null
+  notes: string | null
+  recruiterName: string | null
+  recruiterEmail: string | null
+  recruiterPhone: string | null
+  recruiterLinkedIn: string | null
+}
+
+export interface CreateApplication extends ApplicationFields {
+  status: ApplicationStatus
+  statusOn: string | null
+}
+
+export interface ChangeStatus {
+  status: ApplicationStatus
+  occurredOn?: string | null
+  appliedOn?: string | null
+  note?: string | null
+}
+
+export interface StatusChange {
+  id: string
+  fromStatus: ApplicationStatus | null
+  toStatus: ApplicationStatus
+  occurredOn: string
+  note: string | null
+}
+
+export interface Application extends ApplicationFields {
+  id: string
+  status: ApplicationStatus
+  cvVersionName: string | null
+  createdAtUtc: string
+  updatedAtUtc: string
+  /** Oldest first. */
+  timeline: StatusChange[]
+}
+
+export interface ApplicationListItem {
+  id: string
+  company: string
+  role: string
+  status: ApplicationStatus
+  source: JobSource
+  jobType: JobType | null
+  workModel: WorkModel | null
+  location: string | null
+  appliedOn: string | null
+  deadlineOn: string | null
+  cvVersionName: string | null
+  updatedAtUtc: string
+}
+
+export interface ApplicationList {
+  items: ApplicationListItem[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface CvVersion {
+  id: string
+  name: string
+  note: string | null
+  isArchived: boolean
+  useCount: number
+}

@@ -1,7 +1,11 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { Layout } from './components/Layout'
+import { ApplicationDetailsPage } from './pages/ApplicationDetailsPage'
+import { ApplicationFormPage } from './pages/ApplicationFormPage'
+import { ApplicationsPage } from './pages/ApplicationsPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { SignInPage } from './pages/SignInPage'
 import { SignUpPage } from './pages/SignUpPage'
 
@@ -30,6 +34,11 @@ export default function App() {
       <Route path="/signup" element={<Navigate to="/" replace />} />
       <Route element={<Layout />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/applications" element={<ApplicationsPage />} />
+        <Route path="/applications/new" element={<ApplicationFormPage />} />
+        <Route path="/applications/:id" element={<ApplicationDetailsPage />} />
+        <Route path="/applications/:id/edit" element={<ApplicationFormPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

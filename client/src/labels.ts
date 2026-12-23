@@ -1,0 +1,37 @@
+import type { ApplicationStatus, JobSource, JobType, WorkModel } from './api/types'
+
+// What each API value is called on screen. The order here is the order in menus and lists.
+
+/** Board order. Every status name is already a readable word. */
+export const STATUSES: ApplicationStatus[] = ['Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn']
+
+export const SOURCE_LABELS: Record<JobSource, string> = {
+  LinkedIn: 'LinkedIn',
+  Bdjobs: 'Bdjobs',
+  Referral: 'Referral',
+  CompanyWebsite: 'Company website',
+  Facebook: 'Facebook',
+  Email: 'Email',
+  Other: 'Other',
+}
+
+export const JOB_TYPE_LABELS: Record<JobType, string> = {
+  FullTime: 'Full-time',
+  PartTime: 'Part-time',
+  Internship: 'Internship',
+  Contract: 'Contract',
+}
+
+export const WORK_MODEL_LABELS: Record<WorkModel, string> = { Remote: 'Remote', Hybrid: 'Hybrid', Onsite: 'Onsite' }
+
+export const CURRENCIES = ['BDT', 'USD', 'EUR', 'GBP']
+
+/** One choice in a select: its value and its text. */
+export type Option = readonly [value: string, label: string]
+
+export const optionsOf = (labels: Record<string, string>): Option[] => Object.entries(labels)
+export const sameOptions = (values: string[]): Option[] => values.map((v) => [v, v])
+
+/** The statuses an application may move to. The server checks the same rules again. */
+export const moveTargets = (status: ApplicationStatus, appliedOn: string | null) =>
+  STATUSES.filter((to) => to !== status && to !== 'Saved' && !(to === 'Rejected' && appliedOn === null))
