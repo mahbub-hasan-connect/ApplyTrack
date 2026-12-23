@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Entry point: HTTP endpoints, authentication setup, OpenAPI/Swagger. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Lets "Manage User Secrets" store the connection string outside the repository. -->
+    <UserSecretsId>applytrack-api-e7b9b72c-7de7-4c86-b1d8-4e004e177d88</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.*" />
+    <!-- JWT bearer authentication handler, used to validate tokens issued by /api/auth/login. -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
+    <!-- Needed only at design time for Add-Migration / Update-Database. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ApplyTrack.Application\ApplyTrack.Application.csproj" />
+    <ProjectReference Include="..\ApplyTrack.Infrastructure\ApplyTrack.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
