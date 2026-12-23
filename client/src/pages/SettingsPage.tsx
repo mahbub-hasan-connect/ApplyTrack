@@ -21,8 +21,8 @@ import { useLoad } from '../useLoad'
 export function SettingsPage() {
   return (
     <Page title="Settings" showAdd={false}>
-      <Box sx={{ maxWidth: 880 }}>
-        <Section title="Profile">
+      <Box sx={{ maxWidth: 800, borderTop: 1, borderColor: 'divider' }}>
+        <Section title="Profile" first>
           <Profile />
         </Section>
         <Section title="Theme">

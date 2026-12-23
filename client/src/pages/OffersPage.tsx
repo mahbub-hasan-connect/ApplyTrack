@@ -15,7 +15,7 @@ import type { Offer } from '../api/types'
 import { CheckField } from '../components/CheckField'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
-import { cardPadding, cardSx, EmptyState, LoadError, Loading, TextBlock } from '../components/ui'
+import { EmptyState, LoadError, Loading, TextBlock } from '../components/ui'
 import { formatDate, formatMoney } from '../format'
 import { BENEFITS } from '../labels'
 import { useLoad } from '../useLoad'
@@ -73,7 +73,7 @@ function Comparison({ offers }: { offers: Offer[] }) {
       {chosen.length >= 2 ? (
         <ComparisonTable offers={chosen} />
       ) : (
-        <Box sx={{ ...cardSx, p: cardPadding }}>
+        <Box sx={{ borderTop: 1, borderColor: 'divider', py: 5 }}>
           {offers.length === 1 && <OnlyOffer offer={offers[0]} />}
           <Typography sx={{ color: 'text.secondary' }}>{offers.length === 1 ? 'Add a second offer to compare them' : 'Tick 2 or 3 offers to compare'}</Typography>
         </Box>
@@ -124,44 +124,42 @@ function ComparisonTable({ offers }: { offers: Offer[] }) {
     ['Cons', (o) => (o.cons ? <TextBlock>{o.cons}</TextBlock> : '–')],
   ]
   // On a phone the table scrolls sideways and the first column stays in view.
-  const sticky = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' } as const
+  const sticky = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.default' } as const
 
   return (
     <>
       {!sameCurrency && <Typography sx={{ mb: 2, color: 'text.secondary' }}>Different currencies, not compared</Typography>}
-      <Box sx={{ ...cardSx, px: { xs: 2, md: 3 }, py: 1 }}>
-        <Box sx={{ overflowX: 'auto' }}>
-          <Table sx={{ tableLayout: 'fixed', minWidth: 160 + offers.length * 160 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ ...sticky, width: { xs: 132, md: '26%' } }}>
-                  <span style={visuallyHidden}>What is compared</span>
+      <Box sx={{ overflowX: 'auto', borderTop: 1, borderColor: 'divider' }}>
+        <Table sx={{ tableLayout: 'fixed', minWidth: 160 + offers.length * 160 }}>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ ...sticky, width: { xs: 132, md: '26%' } }}>
+                <span style={visuallyHidden}>What is compared</span>
+              </TableCell>
+              {offers.map((o) => (
+                <TableCell key={o.applicationId} sx={{ verticalAlign: 'top' }}>
+                  <Link component={RouterLink} to={`/applications/${o.applicationId}`} underline="none" sx={{ fontSize: 15, fontWeight: 500, color: 'text.primary', '&:hover': { color: 'primary.main' } }}>
+                    {o.company}
+                  </Link>
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map(([label, cell]) => (
+              <TableRow key={label}>
+                <TableCell component="th" scope="row" sx={{ ...sticky, color: 'text.secondary', verticalAlign: 'top' }}>
+                  {label}
                 </TableCell>
                 {offers.map((o) => (
-                  <TableCell key={o.applicationId} sx={{ verticalAlign: 'top' }}>
-                    <Link component={RouterLink} to={`/applications/${o.applicationId}`} underline="none" sx={{ fontSize: 15, fontWeight: 500, color: 'text.primary', '&:hover': { color: 'primary.main' } }}>
-                      {o.company}
-                    </Link>
+                  <TableCell key={o.applicationId} sx={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}>
+                    {cell(o)}
                   </TableCell>
                 ))}
               </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map(([label, cell]) => (
-                <TableRow key={label}>
-                  <TableCell component="th" scope="row" sx={{ ...sticky, color: 'text.secondary', verticalAlign: 'top' }}>
-                    {label}
-                  </TableCell>
-                  {offers.map((o) => (
-                    <TableCell key={o.applicationId} sx={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}>
-                      {cell(o)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Box>
+            ))}
+          </TableBody>
+        </Table>
       </Box>
     </>
   )

@@ -14,8 +14,8 @@ export const LogoMark = ({ size = 28 }: { size?: number }) => (
 
 /** The ApplyTrack mark and name. The public pages show it large. */
 export const Logo = ({ large }: { large?: boolean }) => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: large ? { xs: 21, md: 26 } : 20, lineHeight: '28px', fontWeight: 700, letterSpacing: '-0.02em', color: 'text.primary' }}>
-    <LogoMark size={large ? 36 : 28} />
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', lineHeight: '24px', ...(large ? { fontSize: { xs: 21, md: 28 }, fontWeight: 700, letterSpacing: '-0.02em' } : { fontSize: 17, fontWeight: 600 }), color: 'text.primary' }}>
+    <LogoMark size={large ? 42 : 24} />
     <span>ApplyTrack</span>
   </Box>
 )

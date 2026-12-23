@@ -1,84 +1,96 @@
 import Box from '@mui/material/Box'
-import { Icon, IconCircle, type IconName } from './Icon'
-import { LogoMark } from './Logo'
+import Button from '@mui/material/Button'
+import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { useEffect, useRef, useState } from 'react'
+import type { Dashboard, ToDoItem } from '../api/types'
+import { addDays, formatLongDay, today, toUtc } from '../format'
+import { Overview } from '../pages/DashboardPage'
+import { Sidebar } from './Layout'
 
-// A small drawing of the real dashboard for the home page. The companies and numbers are made up.
+// The home page shows the real dashboard, drawn smaller and filled with example data. It cannot be clicked.
 
-const MENU: [IconName, string][] = [
-  ['dashboard', 'Dashboard'],
-  ['board', 'Board'],
-  ['applications', 'Applications'],
-  ['interviews', 'Interviews'],
-  ['offers', 'Offers'],
-  ['insights', 'Insights'],
-]
+const toDo = (kind: ToDoItem['kind'], company: string, role: string, days: number, more: Partial<ToDoItem> = {}): ToDoItem => ({
+  kind,
+  itemId: company + kind,
+  applicationId: company,
+  company,
+  role,
+  dueOn: addDays(today(), days),
+  title: null,
+  round: null,
+  startsAtUtc: null,
+  ...more,
+})
 
-const FIGURES: [IconName, string, string, string][] = [
-  ['briefcase', 'Total', '12', 'primary.main'],
-  ['send', 'Submitted', '10', 'status.Assessment'],
-  ['insights', 'Response rate', '60%', 'status.Offer'],
-  ['clock', 'Active', '6', 'status.Interview'],
-]
+/** Made-up companies and numbers that fit together: 12 in total, 10 submitted, 6 answered. */
+function example(): Dashboard {
+  const sunday = addDays(today(), -new Date(today()).getUTCDay())
+  return {
+    total: 12,
+    active: 8,
+    metrics: { submitted: 10, responded: 6, interviewed: 4, offered: 1, responseRate: 60, interviewRate: 40, offerRate: 10 },
+    weeks: [0, 1, 1, 2, 1, 2, 1, 2].map((count, index) => ({ startsOn: addDays(sunday, (index - 7) * 7), count })),
+    statuses: [
+      { status: 'Saved', count: 2 },
+      { status: 'Applied', count: 4 },
+      { status: 'Assessment', count: 1 },
+      { status: 'Interview', count: 2 },
+      { status: 'Offer', count: 1 },
+      { status: 'Rejected', count: 2 },
+      { status: 'Withdrawn', count: 0 },
+    ],
+    toDo: {
+      overdue: [toDo('FollowUp', 'Kagoj Works', 'Junior .NET Developer', -1, { title: 'Follow up with Kagoj Works' })],
+      today: [toDo('Interview', 'Northpier Labs', 'Backend Developer', 0, { round: 'Technical', startsAtUtc: toUtc(today(), '15:30') })],
+      nextDays: [toDo('FollowUp', 'Brightloom', 'Software Engineer', 2, { title: 'Follow up with Brightloom' }), toDo('Decision', 'Tidewell', 'Software Engineer', 5)],
+    },
+  }
+}
 
-const TO_DO: [IconName, string, string, string, string][] = [
-  ['interviews', 'Technical interview', 'Northpier Labs', 'Today', 'status.Interview'],
-  ['circle', 'Follow up with Brightloom', 'Associate Software Engineer', 'Tomorrow', 'status.Applied'],
-  ['offers', 'Decide on the offer', 'Tidewell', 'In 5 days', 'status.Offer'],
-]
+export function DashboardPreview() {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  // The dashboard has its phone layout below this width, so it is drawn as wide as a phone.
+  const wide = useMediaQuery((theme) => theme.breakpoints.up('md'))
+  const drawnWidth = wide ? 1120 : 420
 
-const line = { border: 1, borderColor: 'divider' } as const
-const small = { fontSize: { xs: 11, sm: 13 }, lineHeight: '18px' } as const
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(box.current!)
+    return () => observer.disconnect()
+  }, [])
 
-export const DashboardPreview = () => (
-  <Box
-    role="img"
-    aria-label="Example of the dashboard: totals, response rate, and a list of what to do next"
-    sx={{ ...line, borderRadius: '18px', overflow: 'hidden', bgcolor: 'background.paper', boxShadow: '0 24px 60px rgba(26, 60, 160, 0.16)', transform: { lg: 'perspective(1800px) rotateY(-5deg) rotateZ(0.8deg)' } }}
-  >
-    <Box sx={{ display: 'flex', gap: 1, px: 2.25, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-      {['#f25f57', '#f6bd3b', '#3fb865'].map((color) => (
-        <Box key={color} sx={{ width: 11, height: 11, borderRadius: '50%', bgcolor: color }} />
-      ))}
-    </Box>
-    <Box sx={{ display: 'flex' }}>
-      <Box sx={{ display: { xs: 'none', sm: 'block' }, width: 144, flex: 'none', px: 1.25, py: 2.5, bgcolor: 'side', borderRight: 1, borderColor: 'divider' }}>
-        <Box sx={{ display: 'grid', placeItems: 'center', mb: 2.5 }}>
-          <LogoMark size={36} />
-        </Box>
-        {MENU.map(([icon, label], index) => (
-          <Box key={label} sx={{ ...small, display: 'flex', alignItems: 'center', gap: 1, height: 36, px: 1.25, borderRadius: '10px', color: 'text.secondary', ...(index === 0 && { bgcolor: 'raise', color: 'primary.main', fontWeight: 600 }) }}>
-            <Icon name={icon} size={16} />
-            {label}
-          </Box>
+  return (
+    <Box
+      role="img"
+      aria-label="Example of the dashboard: totals, response rate, what to do next, and applications per week"
+      sx={{ border: 1, borderColor: 'divider', borderRadius: '18px', overflow: 'hidden', bgcolor: 'background.default', boxShadow: '0 24px 60px rgba(26, 60, 160, 0.16)', transform: { lg: 'perspective(1800px) rotateY(-5deg) rotateZ(1deg)' } }}
+    >
+      <Box sx={{ display: 'flex', gap: 1, px: 2.25, py: 1.25, borderBottom: 1, borderColor: 'divider' }}>
+        {['#f25f57', '#f6bd3b', '#3fb865'].map((color) => (
+          <Box key={color} sx={{ width: 11, height: 11, borderRadius: '50%', bgcolor: color }} />
         ))}
       </Box>
-      <Box sx={{ flex: 1, minWidth: 0, p: { xs: 2, sm: 2.5 } }}>
-        <Box sx={{ fontSize: 19, lineHeight: '26px', fontWeight: 700 }}>Dashboard</Box>
-        <Box sx={{ mt: 1.75, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' }, gap: 1.25 }}>
-          {FIGURES.map(([icon, label, value, color]) => (
-            <Box key={label} sx={{ ...line, borderRadius: '12px', p: 1.5 }}>
-              <IconCircle name={icon} size={30} color={color} />
-              <Box sx={{ mt: 1, fontSize: 12, lineHeight: '16px', color: 'text.secondary', whiteSpace: 'nowrap' }}>{label}</Box>
-              <Box sx={{ fontSize: 20, lineHeight: '26px', fontWeight: 700 }}>{value}</Box>
+      <Box ref={box} inert sx={{ position: 'relative', overflow: 'hidden', aspectRatio: wide ? '1120 / 640' : '420 / 470' }}>
+        <Box
+          style={{ width: drawnWidth, transform: `scale(${width / drawnWidth})` }}
+          sx={{ position: 'absolute', top: 0, left: 0, height: 900, transformOrigin: '0 0', display: 'flex', '& aside': { height: 'auto', position: 'static', width: 200 }, '& .MuiButton-root': { borderRadius: '10px', fontWeight: 500 } }}
+        >
+          <Sidebar />
+          <Box sx={{ flex: 1, minWidth: 0, px: { xs: 2.5, md: 4 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, py: { xs: 2, md: 3 } }}>
+              <Typography variant="h1" component="div">
+                {formatLongDay(today())}
+              </Typography>
+              <Button component="span" variant="contained" sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
+                Add application
+              </Button>
             </Box>
-          ))}
-        </Box>
-        <Box sx={{ mt: 2.25, mb: 1.25, fontSize: 16, lineHeight: '22px', fontWeight: 700 }}>What to do</Box>
-        <Box sx={{ ...line, borderRadius: '12px' }}>
-          {TO_DO.map(([icon, title, detail, when, color], index) => (
-            <Box key={title} sx={{ ...small, display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.25, borderTop: index ? 1 : 0, borderColor: 'divider' }}>
-              <Box sx={{ display: 'flex', color: 'muted' }}>
-                <Icon name={icon} />
-              </Box>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Box sx={{ fontWeight: 600 }}>{title}</Box>
-                <Box sx={{ color: 'muted' }}>{detail}</Box>
-              </Box>
-              <Box sx={{ flex: 'none', color, fontWeight: 600 }}>{when}</Box>
-            </Box>
-          ))}
+            <Overview data={example()} />
+          </Box>
         </Box>
       </Box>
     </Box>
-  </Box>
-)
+  )
+}

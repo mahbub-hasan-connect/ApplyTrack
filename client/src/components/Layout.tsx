@@ -42,7 +42,7 @@ export function Layout() {
   )
 }
 
-function Sidebar() {
+export function Sidebar() {
   return (
     <Box
       component="aside"
@@ -50,7 +50,7 @@ function Sidebar() {
         display: { xs: 'none', md: 'flex' },
         flexDirection: 'column',
         gap: 3.5,
-        width: 232,
+        width: 224,
         flex: 'none',
         height: '100vh',
         position: 'sticky',
@@ -76,14 +76,13 @@ function Sidebar() {
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
-              height: 44,
+              height: 36,
               px: 1.5,
               borderRadius: 1,
               color: 'text.secondary',
               textDecoration: 'none',
-              fontWeight: 500,
               '&:hover, &.active': { bgcolor: 'raise' },
-              '&.active': { color: 'primary.main', fontWeight: 600 },
+              '&.active': { color: 'text.primary', fontWeight: 500 },
             }}
           >
             <Icon name={item.icon} />
@@ -111,7 +110,7 @@ const tabSx = {
   color: 'text.secondary',
   textDecoration: 'none',
   cursor: 'pointer',
-  '&[aria-current=page]': { color: 'primary.main', fontWeight: 600 },
+  '&[aria-current=page]': { color: 'text.primary', fontWeight: 500 },
 } as const
 
 function BottomBar() {

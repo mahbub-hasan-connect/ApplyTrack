@@ -10,7 +10,7 @@ import type { ApplicationStatus, BoardCard, BoardColumn } from '../api/types'
 import { MoveToMenu } from '../components/MoveToMenu'
 import { Page } from '../components/Page'
 import { Tabs } from '../components/Tabs'
-import { cardSx, EmptyState, LoadError, Loading, StatusDot } from '../components/ui'
+import { EmptyState, LoadError, Loading, StatusDot } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
 import { daysBetween, formatDayMonth, formatWhen, plural, today } from '../format'
 import { SOURCE_LABELS, WORK_MODEL_LABELS, moveTargets } from '../labels'
@@ -84,7 +84,10 @@ function Board({ saved, reload }: { saved: BoardColumn[]; reload: () => Promise<
           sx={{
             display: 'grid',
             gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(7, minmax(136px, 1fr))' },
-            gap: 1,
+            gap: 1.5,
+            borderTop: 1,
+            borderColor: 'divider',
+            pt: 2.5,
             pb: 1,
             overflowX: { md: 'auto' },
           }}
@@ -129,20 +132,16 @@ function Column({ column, shown, forbidden, onMove }: ColumnProps) {
         display: { xs: shown ? 'flex' : 'none', md: 'flex' },
         flexDirection: 'column',
         gap: 1,
-        p: { xs: 1.5, md: 0.75 },
-        bgcolor: 'side',
-        border: 1,
-        borderColor: 'divider',
         minHeight: { xs: 240, md: 560 },
-        borderRadius: '18px',
+        borderRadius: 1,
         opacity: forbidden ? 0.35 : 1,
         outline: isOver ? '2px solid' : 'none',
         outlineColor: 'primary.main',
-        outlineOffset: -2,
+        outlineOffset: 4,
         transition: 'opacity .15s',
       }}
     >
-      <Typography variant="h3" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 0.75, py: 1 }}>
+      <Typography variant="h3" component="h2" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
         <StatusDot status={column.status} />
         {column.status}
         <Box component="span" sx={{ fontWeight: 400, color: 'muted' }}>
@@ -172,13 +171,13 @@ function DraggableCard({ card, onMove }: { card: BoardCard; onMove: ColumnProps[
 
 function CardBox({ card, onMove }: { card: BoardCard; onMove?: ColumnProps['onMove'] }) {
   return (
-    <Box component="article" sx={{ ...cardSx, borderRadius: '14px', p: '12px 12px 4px', overflowWrap: 'anywhere' }}>
+    <Box component="article" sx={{ p: '12px 12px 4px', border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.default', overflowWrap: 'anywhere' }}>
       <Link
         component={RouterLink}
         to={`/applications/${card.id}`}
         draggable={false}
         underline="none"
-        sx={{ fontWeight: 600, color: 'text.primary', '&:hover': { color: 'primary.main' } }}
+        sx={{ fontWeight: 500, color: 'text.primary', '&:hover': { color: 'primary.main' } }}
       >
         {card.company}
       </Link>

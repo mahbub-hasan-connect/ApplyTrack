@@ -9,7 +9,7 @@ import { dashboardApi } from '../api/endpoints'
 import type { Insights, Metrics } from '../api/types'
 import { Bar, Figure, Figures } from '../components/figures'
 import { Page } from '../components/Page'
-import { cardPadding, cardSx, EmptyState, LoadError, Loading } from '../components/ui'
+import { EmptyState, LoadError, Loading } from '../components/ui'
 import { formatRate } from '../format'
 import { SOURCE_LABELS } from '../labels'
 import { useLoad } from '../useLoad'
@@ -39,18 +39,16 @@ const Numbers = ({ overall: o, sources }: Insights) => (
     <Typography sx={{ mb: 3, color: 'text.secondary' }}>Rejections count as responses.</Typography>
     <Figures label="Rates" stack>
       {[
-        <Figure key="response" icon="insights" label="Response rate" value={formatRate(o.responseRate)} detail={`${o.responded} of ${o.submitted}`} />,
-        <Figure key="interview" icon="interviews" color="status.Interview" label="Interview rate" value={formatRate(o.interviewRate)} detail={`${o.interviewed} of ${o.submitted}`} />,
-        <Figure key="offer" icon="offers" color="status.Offer" label="Offer rate" value={formatRate(o.offerRate)} detail={`${o.offered} of ${o.submitted}`} />,
+        <Figure key="response" label="Response rate" value={formatRate(o.responseRate)} detail={`${o.responded} of ${o.submitted}`} />,
+        <Figure key="interview" label="Interview rate" value={formatRate(o.interviewRate)} detail={`${o.interviewed} of ${o.submitted}`} />,
+        <Figure key="offer" label="Offer rate" value={formatRate(o.offerRate)} detail={`${o.offered} of ${o.submitted}`} />,
       ]}
     </Figures>
-    <Box component="section" sx={{ ...cardSx, p: cardPadding, mt: 2 }}>
-      <Typography variant="h2" sx={{ mb: 1 }}>
-        By source
-      </Typography>
-      <SourceTable sources={sources} />
-      <SourceCards sources={sources} />
-    </Box>
+    <Typography variant="h2" sx={{ mt: 5, mb: 1 }}>
+      By source
+    </Typography>
+    <SourceTable sources={sources} />
+    <SourceCards sources={sources} />
   </>
 )
 

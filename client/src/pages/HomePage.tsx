@@ -7,11 +7,10 @@ import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Backdrop } from '../components/Backdrop'
 import { DashboardPreview } from '../components/DashboardPreview'
 import { Icon, IconCircle, type IconName } from '../components/Icon'
 import { Logo } from '../components/Logo'
-import { cardSx } from '../components/ui'
+import { cardSx, PublicFrame } from '../components/PublicFrame'
 
 const SECTIONS = [
   ['home', 'Home'],
@@ -21,10 +20,10 @@ const SECTIONS = [
 ] as const
 
 const FEATURES: [icon: IconName, title: string, text: string][] = [
-  ['board', 'Clear Status Tracking', 'See where every application stands, from saved to offer.'],
-  ['insights', 'Insightful Analytics', 'See your response rate and which job source works best.'],
-  ['bell', 'Smart Reminders', 'See interviews, follow-ups and deadlines listed by day.'],
-  ['shield', 'Your Data, Your Control', 'Your list is private to your account. Export it any time.'],
+  ['bolt', 'Clear Status Tracking', 'See the status of every application at a glance.'],
+  ['bars', 'Insightful Analytics', 'See your application trends and boost your strategy.'],
+  ['bell', 'Smart Reminders', 'Never forget an interview or follow-up again.'],
+  ['shield', 'Your Data, Your Control', 'Your information is private to your account.'],
 ]
 
 const STEPS = [
@@ -42,7 +41,7 @@ const QUESTIONS = [
   ['Does it work on a phone?', 'Yes. Every page fits a phone screen.'],
 ]
 
-const width = { width: '100%', maxWidth: 1376, mx: 'auto', px: { xs: 2.5, md: 5 } } as const
+const width = { width: '100%', maxWidth: 1458, mx: 'auto', px: { xs: 2.5, md: 5 } } as const
 
 /** The public first page, for visitors who are not signed in. */
 export function HomePage() {
@@ -51,9 +50,8 @@ export function HomePage() {
   }, [])
 
   return (
-    <Box sx={{ position: 'relative', isolation: 'isolate' }}>
+    <PublicFrame>
       <GlobalStyles styles={{ '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } }, '[id]': { scrollMarginTop: 104 } }} />
-      <Backdrop />
       <Header />
       <main>
         <Hero />
@@ -70,7 +68,7 @@ export function HomePage() {
           </Typography>
         </Box>
       </Box>
-    </Box>
+    </PublicFrame>
   )
 }
 
@@ -110,7 +108,7 @@ function Header() {
         backdropFilter: 'blur(12px)',
       }}
     >
-      <Box sx={{ ...width, height: { xs: 68, md: 88 }, display: 'grid', gridTemplateColumns: { xs: '1fr auto', md: '1fr auto 1fr' }, alignItems: 'center', gap: 2 }}>
+      <Box sx={{ ...width, height: { xs: 68, md: 94 }, display: 'grid', gridTemplateColumns: { xs: '1fr auto', md: '1fr auto 1fr' }, alignItems: 'center', gap: 2 }}>
         <Logo large />
         <Box component="nav" aria-label="Main" sx={{ display: { xs: 'none', md: 'flex' }, gap: 4.5 }}>
           {SECTIONS.map(([id, label]) => (
@@ -122,7 +120,7 @@ function Header() {
               sx={{
                 px: 0.75,
                 py: 1.5,
-                fontSize: 17,
+                fontSize: 18,
                 fontWeight: 500,
                 color: 'text.secondary',
                 textDecoration: 'none',
@@ -136,7 +134,7 @@ function Header() {
           ))}
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-          <Button component={Link} to="/signin" variant="outlined" startIcon={<Icon name="account" />}>
+          <Button component={Link} to="/signin" variant="outlined" color="inherit" startIcon={<Icon name="account" size={20} />} sx={{ height: { xs: 44, md: 48 }, borderColor: 'field', bgcolor: 'background.default', fontSize: { md: 16 } }}>
             Sign In
           </Button>
           <IconButton aria-label="Menu" aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(e) => setAnchor(e.currentTarget)} sx={{ display: { md: 'none' }, mr: -1.5 }}>
@@ -155,29 +153,29 @@ function Header() {
   )
 }
 
-const bigButton = { height: 56, px: 4, fontSize: 18 } as const
+const bigButton = { height: 56, px: 4, fontSize: 19 } as const
 
 const Hero = () => (
-  <Box component="section" id="home" sx={{ ...width, pt: { xs: 5, md: 8 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1.08fr)' }, gap: { xs: 6, lg: 5 }, alignItems: 'center' }}>
+  <Box component="section" id="home" sx={{ ...width, pt: { xs: 5, md: 8 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1.02fr)' }, gap: { xs: 6, lg: 4 }, alignItems: 'center' }}>
     <div>
-      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25, height: 42, px: 2.25, borderRadius: 99, bgcolor: 'raise', color: 'primary.main', fontWeight: 600 }}>
-        <Icon name="insights" />
+      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25, height: 42, px: 2.25, borderRadius: 99, bgcolor: 'raise', color: 'primary.main', fontSize: { xs: 15, md: 17 }, fontWeight: 600 }}>
+        <Icon name="bars" size={22} />
         Track. Organize. Get Hired.
       </Box>
-      <Typography component="h1" sx={{ mt: 2.5, fontSize: { xs: 40, sm: 54, md: 68 }, lineHeight: 1.1, fontWeight: 700, letterSpacing: '-0.03em' }}>
+      <Typography component="h1" sx={{ mt: 2.5, fontSize: { xs: 40, sm: 56, md: 72, xl: 80 }, lineHeight: 0.98, fontWeight: 700, letterSpacing: '-0.03em' }}>
         Track Every Job.
         <Box component="span" sx={{ display: 'block', color: 'primary.main' }}>
           In One Place.
         </Box>
       </Typography>
-      <Typography sx={{ mt: 2.5, maxWidth: 560, fontSize: { xs: 18, md: 21 }, lineHeight: 1.45, color: 'text.secondary' }}>
-        Keep track of all your job applications, monitor their status, and always know what to do next.
+      <Typography sx={{ mt: 2.5, maxWidth: 620, fontSize: { xs: 18, md: 24 }, lineHeight: 1.25, color: 'text.secondary' }}>
+        Keep track of all your job applications, monitor status, and never miss an opportunity again.
       </Typography>
       <Box sx={{ mt: 4, display: 'flex', flexWrap: 'wrap', gap: '12px 24px' }}>
         <Button component={Link} to="/signup" variant="contained" endIcon={<Icon name="right" size={20} />} sx={bigButton}>
           Get Started Free
         </Button>
-        <Button href="#about" color="inherit" sx={{ height: 56, pl: 0.5, pr: 2, gap: 1.5, fontSize: 18 }}>
+        <Button href="#about" color="inherit" sx={{ height: 56, pl: 0.5, pr: 2, gap: 1.75, fontSize: 19 }}>
           <Box component="span" sx={{ display: 'grid', placeItems: 'center', width: 48, height: 48, border: 2, borderColor: 'divider', borderRadius: '50%', color: 'primary.main' }}>
             <Icon name="down" size={24} />
           </Box>
@@ -190,15 +188,15 @@ const Hero = () => (
 )
 
 const Features = () => (
-  <Box component="section" id="features" aria-label="Features" sx={{ ...width, mt: { xs: 7, md: 8 } }}>
+  <Box component="section" id="features" aria-label="Features" sx={{ ...width, mt: { xs: 6, md: 5.5 } }}>
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 2, md: 3 } }}>
       {FEATURES.map(([icon, title, text]) => (
-        <Box component="li" key={title} sx={{ ...cardSx, p: 3 }}>
-          <IconCircle name={icon} size={60} />
-          <Typography component="h2" sx={{ mt: 1.75, fontSize: 20, lineHeight: '26px', fontWeight: 700, letterSpacing: '-0.01em' }}>
+        <Box component="li" key={title} sx={{ ...cardSx, px: 3.75, pt: 2, pb: 2 }}>
+          <IconCircle name={icon} size={64} />
+          <Typography component="h2" sx={{ mt: 1.25, fontSize: 22, lineHeight: '26px', fontWeight: 700, letterSpacing: '-0.01em' }}>
             {title}
           </Typography>
-          <Typography sx={{ mt: 1, fontSize: 16, lineHeight: '24px', color: 'text.secondary' }}>{text}</Typography>
+          <Typography sx={{ mt: 0.75, fontSize: 18, lineHeight: '23px', color: 'text.secondary' }}>{text}</Typography>
         </Box>
       ))}
     </Box>
@@ -206,7 +204,7 @@ const Features = () => (
 )
 
 const Banner = () => (
-  <Box sx={{ ...width, mt: { xs: 5, md: 5 } }}>
+  <Box sx={{ ...width, maxWidth: 1536, mt: { xs: 5, md: 5.5 } }}>
     <Box
       component="section"
       aria-labelledby="banner-title"
@@ -226,10 +224,10 @@ const Banner = () => (
     >
       <PaperPlane />
       <div>
-        <Typography id="banner-title" component="h2" sx={{ fontSize: { xs: 24, md: 29 }, lineHeight: 1.25, fontWeight: 700, letterSpacing: '-0.02em' }}>
+        <Typography id="banner-title" component="h2" sx={{ fontSize: { xs: 25, md: 31 }, lineHeight: 1.25, fontWeight: 700, letterSpacing: '-0.02em' }}>
           Take Control of Your Career Journey
         </Typography>
-        <Typography sx={{ mt: 1, fontSize: 18, lineHeight: '26px', color: 'text.secondary' }}>Applications, interviews, follow-ups and offers, all in one place.</Typography>
+        <Typography sx={{ mt: 1, fontSize: { xs: 18, md: 20 }, lineHeight: '26px', color: 'text.secondary' }}>Stay organized from your first application to the final offer.</Typography>
       </div>
       <Button component={Link} to="/signup" variant="contained" endIcon={<Icon name="right" />} sx={{ justifySelf: { xs: 'start', md: 'end' }, height: 52, px: 3 }}>
         Start Tracking Now
