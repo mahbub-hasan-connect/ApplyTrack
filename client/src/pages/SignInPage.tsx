@@ -31,7 +31,7 @@ export function SignInPage() {
 
   return (
     <AuthLayout title="Sign in" text="Welcome back to your job search.">
-      <Stack component="form" onSubmit={submit} spacing={2.5}>
+      <Stack component="form" onSubmit={submit} spacing={2}>
         {expired && !error && <Alert severity="info">Your session has ended. Sign in again to continue.</Alert>}
         <TextField id="email" label="Email" type="email" autoComplete="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
         <TextField id="password" label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -40,7 +40,7 @@ export function SignInPage() {
           Sign in
         </Button>
       </Stack>
-      <Typography sx={{ mt: 2.5, color: 'text.secondary' }}>
+      <Typography sx={{ mt: 2, color: 'text.secondary' }}>
         New here?{' '}
         <Link component={RouterLink} to="/signup">
           Create an account

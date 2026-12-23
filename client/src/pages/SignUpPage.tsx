@@ -10,18 +10,24 @@ import { authApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
 import { AuthLayout } from '../components/AuthLayout'
 
+// The same rules as the server, so a weak password is answered next to its field.
+const isStrong = (password: string) => password.length >= 8 && [/[A-Z]/, /[a-z]/, /[0-9]/].every((rule) => rule.test(password))
+
 export function SignUpPage() {
   const { signIn } = useAuth()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [weak, setWeak] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    setBusy(true)
     setError(null)
+    setWeak(!isStrong(password))
+    if (!isStrong(password)) return
+    setBusy(true)
     try {
       signIn(await authApi.signUp(fullName, email, password))
     } catch (e) {
@@ -32,7 +38,7 @@ export function SignUpPage() {
 
   return (
     <AuthLayout title="Create an account" text="Free, and only you see your applications.">
-      <Stack component="form" onSubmit={submit} spacing={2.5}>
+      <Stack component="form" onSubmit={submit} spacing={2}>
         <TextField id="fullName" label="Full name" autoComplete="name" required autoFocus value={fullName} onChange={(e) => setFullName(e.target.value)} slotProps={{ htmlInput: { maxLength: 100 } }} />
         <TextField id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <TextField
@@ -42,15 +48,19 @@ export function SignUpPage() {
           autoComplete="new-password"
           required
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          helperText="At least 8 characters, with upper case, lower case and a digit."
+          onChange={(e) => {
+            setPassword(e.target.value)
+            setWeak(false)
+          }}
+          error={weak}
+          helperText={!error && '8+ characters with A–Z, a–z and 0–9.'}
         />
         {error && <Alert severity="error">{error}</Alert>}
         <Button type="submit" variant="contained" disabled={busy}>
           Create account
         </Button>
       </Stack>
-      <Typography sx={{ mt: 2.5, color: 'text.secondary' }}>
+      <Typography sx={{ mt: 2, color: 'text.secondary' }}>
         Already have an account?{' '}
         <Link component={RouterLink} to="/signin">
           Sign in
