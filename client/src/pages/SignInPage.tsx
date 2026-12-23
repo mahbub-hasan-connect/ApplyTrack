@@ -9,6 +9,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { authApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
 import { AuthLayout } from '../components/AuthLayout'
+import { PasswordField } from '../components/PasswordField'
 
 export function SignInPage() {
   const { signIn, expired } = useAuth()
@@ -34,7 +35,7 @@ export function SignInPage() {
       <Stack component="form" onSubmit={submit} spacing={2}>
         {expired && !error && <Alert severity="info">Your session has ended. Sign in again to continue.</Alert>}
         <TextField id="email" label="Email" type="email" autoComplete="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-        <TextField id="password" label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordField id="password" label="Password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <Alert severity="error">{error}</Alert>}
         <Button type="submit" variant="contained" disabled={busy}>
           Sign in

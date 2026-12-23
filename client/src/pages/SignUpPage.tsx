@@ -9,6 +9,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { authApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
 import { AuthLayout } from '../components/AuthLayout'
+import { PasswordField } from '../components/PasswordField'
 
 // The same rules as the server, so a weak password is answered next to its field.
 const isStrong = (password: string) => password.length >= 8 && [/[A-Z]/, /[a-z]/, /[0-9]/].every((rule) => rule.test(password))
@@ -41,10 +42,9 @@ export function SignUpPage() {
       <Stack component="form" onSubmit={submit} spacing={2}>
         <TextField id="fullName" label="Full name" autoComplete="name" required autoFocus value={fullName} onChange={(e) => setFullName(e.target.value)} slotProps={{ htmlInput: { maxLength: 100 } }} />
         <TextField id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <TextField
+        <PasswordField
           id="password"
           label="Password"
-          type="password"
           autoComplete="new-password"
           required
           value={password}
