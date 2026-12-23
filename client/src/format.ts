@@ -77,3 +77,14 @@ export const isPast = (utc: string) => new Date(utc) <= new Date()
 
 /** The number in a text field, or null when it is empty. People type "25,000", so commas and spaces are fine. */
 export const toNumber = (text: string) => (text.trim() === '' ? null : Number(text.replace(/[,\s]/g, '')))
+
+/** "Wednesday, 23 December" */
+export const formatLongDay = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(date)).replace(/^(\w+) /, '$1, ')
+
+/** "Sat 26 Dec" */
+export const formatWeekday = (date: string) =>
+  `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' }).format(new Date(date))} ${formatDayMonth(date)}`
+
+/** "83.3%", or a dash when there is no rate yet. */
+export const formatRate = (rate: number | null) => (rate === null ? '–' : `${rate.toFixed(1)}%`)

@@ -8,7 +8,9 @@ import type {
   ChangeStatus,
   CreateApplication,
   CvVersion,
+  Dashboard,
   FollowUp,
+  Insights,
   Interview,
   InterviewFields,
   InterviewStatus,
@@ -39,6 +41,11 @@ export const applicationsApi = {
   remove: (id: string) => remove(`/applications/${id}`),
   changeStatus: (id: string, change: ChangeStatus) => post<Application>(`/applications/${id}/status`, change),
   undoStatus: (id: string, changeId: string) => remove<Application>(`/applications/${id}/status/${changeId}`),
+}
+
+export const dashboardApi = {
+  get: () => api<Dashboard>('/dashboard'),
+  insights: () => api<Insights>('/insights'),
 }
 
 export const boardApi = { get: () => api<BoardColumn[]>('/board') }

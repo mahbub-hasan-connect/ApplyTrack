@@ -2,6 +2,7 @@ using ApplyTrack.Application.Features.Applications;
 using ApplyTrack.Application.Features.Auth;
 using ApplyTrack.Application.Features.Board;
 using ApplyTrack.Application.Features.CvVersions;
+using ApplyTrack.Application.Features.Dashboard;
 using ApplyTrack.Application.Features.FollowUps;
 using ApplyTrack.Application.Features.Interviews;
 using ApplyTrack.Application.Features.Offers;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<ApplicationService>();
         services.AddScoped<BoardService>();
         services.AddScoped<CvVersionService>();
+        services.AddScoped<DashboardService>();
         services.AddScoped<FollowUpService>();
         services.AddScoped<InterviewService>();
         services.AddScoped<OfferService>();

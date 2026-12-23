@@ -191,3 +191,43 @@ export interface FollowUp {
   dueOn: string
   doneAtUtc: string | null
 }
+
+/** The rates are percentages with one decimal, or null when nothing was submitted. */
+export interface Metrics {
+  submitted: number
+  responded: number
+  interviewed: number
+  offered: number
+  responseRate: number | null
+  interviewRate: number | null
+  offerRate: number | null
+}
+
+export interface ToDoItem {
+  kind: 'FollowUp' | 'Interview' | 'Deadline' | 'Decision'
+  itemId: string
+  applicationId: string
+  company: string
+  role: string
+  dueOn: string
+  /** Only for a follow-up. */
+  title: string | null
+  /** Only for an interview. */
+  round: InterviewRound | null
+  startsAtUtc: string | null
+}
+
+export interface Dashboard {
+  total: number
+  active: number
+  metrics: Metrics
+  statuses: { status: ApplicationStatus; count: number }[]
+  /** Oldest first; a week starts on Sunday. */
+  weeks: { startsOn: string; count: number }[]
+  toDo: { overdue: ToDoItem[]; today: ToDoItem[]; nextDays: ToDoItem[] }
+}
+
+export interface Insights {
+  overall: Metrics
+  sources: { source: JobSource; metrics: Metrics }[]
+}
