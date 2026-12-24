@@ -328,26 +328,30 @@ const Features = () => (
   </Band>
 )
 
+/** A size that follows the height of the window, between two limits in px. */
+const grow = (min: number, share: number, max: number) => `clamp(${min}px, ${share}svh, ${max}px)`
+
+/** Fills the window under the header, so no other section shows with it. The text and the gaps grow with the window. */
 const About = () => (
-  <Box component="section" id="about" aria-labelledby="about-title" sx={{ borderTop: 1, borderColor: 'divider', py: 6 }}>
+  <Box component="section" id="about" aria-labelledby="about-title" sx={{ minHeight: `calc(100svh - ${HEADER - 1}px)`, display: 'grid', alignItems: 'center', borderTop: 1, borderColor: 'divider', py: { xs: 6, md: 4 } }}>
     <Box sx={{ ...width, ...twoColumns, alignItems: 'center' }}>
       <div>
-        <Typography id="about-title" component="h2" sx={h2}>
+        <Typography id="about-title" component="h2" sx={{ ...h2, fontSize: { xs: 28, md: grow(34, 7, 48) } }}>
           About ApplyTrack
         </Typography>
-        <Typography sx={{ ...text, mt: 2, fontSize: 17 }}>A private tracker for your job search. It replaces the spreadsheet, the notes and the saved links with one list that tells you what comes next.</Typography>
+        <Typography sx={{ ...text, mt: 2, fontSize: { xs: 17, md: grow(17, 3, 21) } }}>A private tracker for your job search. It replaces the spreadsheet, the notes and the saved links with one list that tells you what comes next.</Typography>
       </div>
-      <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 3.25 }}>
+      <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: { xs: 3.25, md: grow(26, 9, 84) } }}>
         {STEPS.map(([title, note], index) => (
           <Box component="li" key={title} sx={{ display: 'grid', gridTemplateColumns: '36px minmax(0, 1fr)', gap: 2.5 }}>
             <Box aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: '50%', bgcolor: 'tint.bg', color: 'tint.text', fontSize: 16, fontWeight: 600 }}>
               {index + 1}
             </Box>
             <div>
-              <Typography component="h3" sx={{ ...h3, pt: 0.625 }}>
+              <Typography component="h3" sx={{ ...h3, pt: 0.625, fontSize: { xs: 18, md: grow(18, 3.3, 23) } }}>
                 {title}
               </Typography>
-              <Typography sx={{ ...text, mt: 0.375 }}>{note}</Typography>
+              <Typography sx={{ ...text, mt: 0.375, fontSize: { xs: 16, md: grow(16, 2.8, 19) } }}>{note}</Typography>
             </div>
           </Box>
         ))}
