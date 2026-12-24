@@ -100,6 +100,8 @@ function Calendar({ entries }: { entries: CalendarEntry[] }) {
 const nameOf = (e: CalendarEntry) =>
   ({ Interview: `Interview${e.startsAtUtc ? `, ${formatTime(e.startsAtUtc)}` : ''}`, Deadline: 'Job deadline', Offer: 'Answer the offer', FollowUp: isUsualFollowUp(e.title ?? '', e.company) ? 'Follow up' : e.title })[e.kind]
 
+/** The time without AM or PM, to save room. */
+const clockOf = (utc: string) => formatTime(utc).slice(0, -3)
 const spokenName = (e: CalendarEntry) => `${nameOf(e)}, ${e.company}${e.isDone ? ', done' : ''}`
 
 function List({ title, entries, empty, withDay }: { title: string; entries: CalendarEntry[]; empty: string; withDay?: boolean }) {
@@ -176,10 +178,10 @@ function WideMonth({ month, entries }: MonthProps) {
                 to={`/applications/${e.applicationId}`}
                 underline="none"
                 title={spokenName(e)}
-                aria-label={spokenName(e)}
+                aria-label={e.startsAtUtc ? `${clockOf(e.startsAtUtc)} ${e.company}, ${spokenName(e)}` : spokenName(e)}
                 sx={{ display: 'block', mt: 0.375, px: 0.75, borderLeft: 3, borderColor: `status.${KINDS[e.kind].status}`, borderRadius: '4px', fontSize: 12, lineHeight: '20px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: `statusSoft.${KINDS[e.kind].status}.text`, bgcolor: `statusSoft.${KINDS[e.kind].status}.bg`, textDecoration: e.isDone ? 'line-through' : 'none', '&:hover': { textDecoration: 'underline' } }}
               >
-                {e.startsAtUtc && `${formatTime(e.startsAtUtc).slice(0, -3)} `}
+                {e.startsAtUtc && `${clockOf(e.startsAtUtc)} `}
                 {e.company}
               </Link>
             ))}
