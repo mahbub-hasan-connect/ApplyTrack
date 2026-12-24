@@ -94,7 +94,9 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Something w
 function Profile() {
   const { user, updateUser } = useAuth()
   const toast = useToast()
-  const [fullName, setFullName] = useState(user?.fullName ?? '')
+  // Null until the user types, so a name changed on another device shows here too.
+  const [typedName, setTypedName] = useState<string | null>(null)
+  const fullName = typedName ?? user?.fullName ?? ''
   const [error, setError] = useState<string | null>(null)
 
   const save = async (event: FormEvent) => {
@@ -102,6 +104,7 @@ function Profile() {
     setError(null)
     try {
       updateUser(await authApi.rename(fullName))
+      setTypedName(null)
       toast('Profile saved')
     } catch (e) {
       setError(messageOf(e))
@@ -112,7 +115,7 @@ function Profile() {
     <Card tile="account" title="Profile" subtitle="Your name shows on the dashboard">
       <Photo />
       <Box component="form" onSubmit={save} sx={{ display: 'grid', gap: 2, justifyItems: 'start' }}>
-        <TextField id="fullName" label="Full name" autoComplete="name" required value={fullName} onChange={(e) => setFullName(e.target.value)} slotProps={{ htmlInput: { maxLength: 100 } }} />
+        <TextField id="fullName" label="Full name" autoComplete="name" required value={fullName} onChange={(e) => setTypedName(e.target.value)} slotProps={{ htmlInput: { maxLength: 100 } }} />
         <TextField id="email" label="Email" value={user?.email ?? ''} helperText="You sign in with this email. It cannot be changed yet." slotProps={{ htmlInput: { readOnly: true }, input: { sx: { bgcolor: 'raise' } } }} />
         {error && (
           <Alert severity="error" sx={{ width: '100%' }}>
