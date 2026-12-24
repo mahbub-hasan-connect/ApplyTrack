@@ -61,6 +61,9 @@ export const localTime = (utc: string) =>
 export const formatMoney = (amount: number, currency: string) =>
   `${SYMBOLS[currency] ?? ''}${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
 
+/** "৳ BDT" */
+export const currencyName = (currency: string) => `${SYMBOLS[currency] ?? ''} ${currency}`.trim()
+
 /** "৳25,000 – ৳35,000 / month", or null when no salary is known. */
 export function formatSalary(min: number | null, max: number | null, currency: string) {
   if (min === null && max === null) return null
@@ -114,3 +117,14 @@ const CLOSE_DAYS = 5
 
 /** True when a date has passed or comes within a few days, so it is shown in red. */
 export const isClose = (date: string) => daysBetween(today(), date) <= CLOSE_DAYS
+
+/** "December 2026" */
+export const formatMonth = (date: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(date))
+
+/** The days a calendar page shows for a month ("2026-12"): whole weeks, Sunday to Saturday. */
+export function daysOfMonth(month: string) {
+  const firstDay = `${month}-01`
+  const before = new Date(firstDay).getUTCDay()
+  const daysInMonth = Number(addDays(`${addDays(firstDay, 31).slice(0, 7)}-01`, -1).slice(8))
+  return Array.from({ length: Math.ceil((before + daysInMonth) / 7) * 7 }, (_, index) => addDays(firstDay, index - before))
+}

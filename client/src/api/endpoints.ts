@@ -1,11 +1,12 @@
 import { today } from '../format'
-import { api, download } from './client'
+import { api, download, send } from './client'
 import type {
   Application,
   ApplicationFields,
   ApplicationList,
   AuthResponse,
   BoardColumn,
+  CalendarEntry,
   ChangeStatus,
   CreateApplication,
   CvVersion,
@@ -15,9 +16,11 @@ import type {
   Interview,
   InterviewFields,
   InterviewStatus,
+  Notification,
   Offer,
   OfferAnswer,
   OfferFields,
+  ReminderSettings,
   StarStory,
   StarStoryFields,
   UserAccount,
@@ -32,6 +35,11 @@ const remove = <T = void>(path: string) => api<T>(path, { method: 'DELETE' })
 export const authApi = {
   signUp: (fullName: string, email: string, password: string) => post<AuthResponse>('/auth/signup', { fullName, email, password }),
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
+  me: () => api<UserAccount>('/auth/me'),
+  changePassword: (currentPassword: string, newPassword: string) => put<void>('/auth/me/password', { currentPassword, newPassword }),
+  photo: async () => (await send('/auth/me/photo')).blob(),
+  setPhoto: (file: File) => put<UserAccount>('/auth/me/photo', file),
+  removePhoto: () => remove<UserAccount>('/auth/me/photo'),
   rename: (fullName: string) => put<UserAccount>('/auth/me', { fullName }),
 }
 
@@ -39,7 +47,13 @@ export const applicationsApi = {
   list: (query: URLSearchParams) => api<ApplicationList>(`/applications?${query}`),
   get: (id: string) => api<Application>(`/applications/${id}`),
   create: (fields: CreateApplication) => post<Application>('/applications', fields),
-  update: (id: string, fields: ApplicationFields) => put<Application>(`/applications/${id}`, fields),
+  update: (id: string, fields: ApplicationFields): Promise<Application> => put<Application>(`/applications/${id}`, fields),
+  /** Changes a few fields. The others are read again first, so a change made elsewhere is not undone. */
+  change: async (id: string, fields: Partial<ApplicationFields>) => {
+    const { company, role, jobUrl, location, jobType, workModel, roleArea, salaryMin, salaryMax, currency, source, appliedOn, deadlineOn, cvVersionId, notes, recruiterName, recruiterEmail, recruiterPhone, recruiterLinkedIn } =
+      await applicationsApi.get(id)
+    return applicationsApi.update(id, { company, role, jobUrl, location, jobType, workModel, roleArea, salaryMin, salaryMax, currency, source, appliedOn, deadlineOn, cvVersionId, notes, recruiterName, recruiterEmail, recruiterPhone, recruiterLinkedIn, ...fields })
+  },
   remove: (id: string) => remove(`/applications/${id}`),
   changeStatus: (id: string, change: ChangeStatus) => post<Application>(`/applications/${id}/status`, change),
   undoStatus: (id: string, changeId: string) => remove<Application>(`/applications/${id}/status/${changeId}`),
@@ -49,6 +63,15 @@ export const dashboardApi = {
   get: () => api<Dashboard>('/dashboard'),
   insights: () => api<Insights>('/insights'),
 }
+
+export const notificationsApi = {
+  list: () => api<Notification[]>('/notifications'),
+  markRead: (keys: string[]) => post<void>('/notifications/read', { keys }),
+  settings: () => api<ReminderSettings>('/reminder-settings'),
+  saveSettings: (settings: ReminderSettings) => put<ReminderSettings>('/reminder-settings', settings),
+}
+
+export const calendarApi = { list: () => api<CalendarEntry[]>('/calendar') }
 
 export const boardApi = { get: () => api<BoardColumn[]>('/board') }
 

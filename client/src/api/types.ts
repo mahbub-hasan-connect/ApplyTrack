@@ -4,6 +4,8 @@ export interface UserAccount {
   id: string
   fullName: string
   email: string
+  /** Changes with every new photo. Null without one. */
+  photoId?: string | null
 }
 
 export interface AuthResponse {
@@ -287,4 +289,51 @@ export interface Insights {
   weeks: Week[]
   overall: Metrics
   sources: { source: JobSource; metrics: Metrics }[]
+}
+
+export interface Notification {
+  key: string
+  kind: 'InterviewDay' | 'InterviewHour' | 'Deadline' | 'Offer' | 'FollowUp' | 'NoAnswer' | 'Moved'
+  atUtc: string
+  isRead: boolean
+  applicationId: string
+  company: string
+  role: string
+  appliedOn: string | null
+  dueOn: string | null
+  /** Only for a follow-up. */
+  title: string | null
+  /** Only for an interview, like the next three. */
+  startsAtUtc: string | null
+  round: InterviewRound | null
+  mode: InterviewMode | null
+  location: string | null
+  /** Only for a move. */
+  status: ApplicationStatus | null
+}
+
+export interface ReminderSettings {
+  interviews: boolean
+  deadlines: boolean
+  deadlineDays: number
+  offers: boolean
+  offerDays: number
+  followUps: boolean
+  noAnswer: boolean
+}
+
+export type CalendarKind = 'Interview' | 'Deadline' | 'Offer' | 'FollowUp'
+
+export interface CalendarEntry {
+  kind: CalendarKind
+  itemId: string
+  applicationId: string
+  company: string
+  role: string
+  on: string
+  isDone: boolean
+  /** Only for an interview. */
+  startsAtUtc: string | null
+  /** Only for a follow-up. */
+  title: string | null
 }

@@ -37,4 +37,38 @@ public sealed class AuthController(AuthService authService) : ControllerBase
     [HttpPut("me")]
     public async Task<ActionResult<UserAccount>> UpdateMe(UpdateMeRequest request) =>
         Ok(await authService.UpdateMeAsync(User.GetUserId(), request));
+
+    /// <summary>Changes the signed-in person's password.</summary>
+    [HttpPut("me/password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
+    {
+        await authService.ChangePasswordAsync(User.GetUserId(), request);
+        return NoContent();
+    }
+
+    /// <summary>The signed-in person's own photo. Nobody else can ask for it.</summary>
+    [HttpGet("me/photo")]
+    public async Task<IActionResult> GetPhoto(CancellationToken cancellationToken)
+    {
+        var photo = await authService.GetPhotoAsync(User.GetUserId(), cancellationToken);
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(photo.Content, photo.ContentType);
+    }
+
+    /// <summary>Replaces the photo. The body is the picture itself.</summary>
+    [HttpPut("me/photo")]
+    [Consumes("image/jpeg", "image/png")]
+    [RequestSizeLimit(AuthService.PhotoMaxBytes + 1024)]
+    public async Task<ActionResult<UserAccount>> SetPhoto(CancellationToken cancellationToken)
+    {
+        using var content = new MemoryStream();
+        await Request.Body.CopyToAsync(content, cancellationToken);
+        return Ok(await authService.SetPhotoAsync(User.GetUserId(), content.ToArray(), cancellationToken));
+    }
+
+    /// <summary>Removes the photo.</summary>
+    [HttpDelete("me/photo")]
+    public async Task<ActionResult<UserAccount>> RemovePhoto(CancellationToken cancellationToken) =>
+        Ok(await authService.RemovePhotoAsync(User.GetUserId(), cancellationToken));
 }

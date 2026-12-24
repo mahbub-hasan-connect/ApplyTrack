@@ -1,7 +1,15 @@
+import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import type { SxProps, Theme } from '@mui/material/styles'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import type { Option } from '../labels'
+import { Icon } from './Icon'
+
+const Arrow = (props: { className?: string }) => (
+  <Box component="span" className={props.className} sx={{ '&.MuiSvgIcon-root, &.MuiNativeSelect-icon, &': { display: 'flex', top: 'calc(50% - 8px)', right: 11, color: 'text.secondary' } }}>
+    <Icon name="down" size={16} />
+  </Box>
+)
 
 interface Props {
   name: string
@@ -13,11 +21,14 @@ interface Props {
   empty?: string
   /** Keeps the label for screen readers only, as in a toolbar. */
   hideLabel?: boolean
+  helperText?: ReactNode
+  /** Shown in front of the choice. */
+  start?: ReactNode
   sx?: SxProps<Theme>
 }
 
 /** A drop-down list. It uses the browser's own list, which works best on phones and with a keyboard. */
-export function SelectField({ name, label, value, onChange, options, empty, hideLabel, sx }: Props) {
+export function SelectField({ name, label, value, onChange, options, empty, hideLabel, helperText, start, sx }: Props) {
   return (
     <TextField
       select
@@ -27,7 +38,8 @@ export function SelectField({ name, label, value, onChange, options, empty, hide
       value={value}
       onChange={onChange}
       sx={sx}
-      slotProps={{ select: { native: true }, htmlInput: hideLabel ? { 'aria-label': label } : {} }}
+      helperText={helperText}
+      slotProps={{ input: { startAdornment: start }, select: { native: true, IconComponent: Arrow }, htmlInput: hideLabel ? { 'aria-label': label } : {} }}
     >
       {empty !== undefined && <option value="">{empty}</option>}
       {options.map(([optionValue, text]) => (

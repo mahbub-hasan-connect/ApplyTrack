@@ -22,14 +22,15 @@ export async function send(path: string, options: { method?: string; body?: unkn
   const headers: Record<string, string> = {}
   const token = session.get()?.token
   if (token) headers.Authorization = `Bearer ${token}`
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const isFile = options.body instanceof Blob
+  if (options.body !== undefined) headers['Content-Type'] = isFile ? (options.body as Blob).type : 'application/json'
 
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: isFile ? (options.body as Blob) : options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')

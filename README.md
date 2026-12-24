@@ -8,20 +8,24 @@ follow-ups, interviews, deadlines and offers to answer.
 ## What it does
 
 - **Applications** with search, filters, role types, sort, notes, recruiter details and the CV version you sent. A half-filled form is kept as a draft on the device.
-- **Board** with every status in a fixed bar and its cards in rows. Drag a card onto a status, or use "Move to". Every move can be undone.
+- **Board** with a column for each status. Drag a card to another column, or use "Move to". Every move can be undone.
 - **Timeline** of every status change, with dates and notes.
 - **Interviews** with prep notes, likely questions, results and a calendar file. **STAR stories** to prepare answers.
 - **Follow-ups**, with a reminder offered after you apply. Reminders show inside the app only; it sends no email.
+- **Calendar** with interviews, job deadlines, offer answers and follow-ups in one month.
+- **Notifications** made from the dates you enter. You choose which ones, and how many days before.
 - **Offers** compared side by side, with the yearly total. Different currencies are never compared.
 - **Dashboard and insights**: response, interview and offer rate, applications per week, and which source works best.
 - **Export** of the filtered list to Excel or CSV.
+- **Settings**: name, profile photo, password, reminders, theme and CV versions.
 - A public home page, a light and a dark theme, and a layout for phones.
 
 | | |
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Board](docs/screenshots/board.png) |
 | ![Applications](docs/screenshots/applications.png) | ![Details](docs/screenshots/details.png) |
-| ![Offers](docs/screenshots/offers.png) | |
+| ![Interviews](docs/screenshots/interviews.png) | ![Offers](docs/screenshots/offers.png) |
+| ![Insights](docs/screenshots/insights.png) | ![Calendar](docs/screenshots/calendar.png) |
 
 <img src="docs/screenshots/phone-dark.png" alt="Dashboard on a phone in the dark theme" width="280">
 
@@ -84,7 +88,7 @@ running. It asks for a password and makes a demo account.
 dotnet test
 ```
 
-133 tests: 105 unit and 28 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
+158 tests: 123 unit and 35 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
 the end. Set `APPLYTRACK_TEST_DB` to use another server; the database name must end in `TestDb`.
 
 For the client, in `client`: `npm run build` and `npm run lint`.

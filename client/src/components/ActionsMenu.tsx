@@ -17,10 +17,12 @@ interface Props {
   item: Movable & { jobUrl: string | null }
   onMove: (to: ApplicationStatus) => void
   onDeleted: () => void
+  /** On the application's own page: a button like the ones next to it, without what the page already offers. */
+  here?: boolean
 }
 
 /** The button with three dots: open, edit, move, see the job post, or delete. */
-export function ActionsMenu({ item, onMove, onDeleted }: Props) {
+export function ActionsMenu({ item, onMove, onDeleted, here }: Props) {
   const toast = useToast()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   // "Move to" shows the statuses in the same menu.
@@ -40,7 +42,7 @@ export function ActionsMenu({ item, onMove, onDeleted }: Props) {
           setMoving(false)
           setAnchor(e.currentTarget)
         }}
-        sx={{ width: { xs: 40, md: 32 }, height: { xs: 40, md: 32 }, m: { xs: -1, md: -0.5 }, borderRadius: '8px', color: 'text.secondary', '& path': { strokeWidth: 3 }, '&[aria-expanded=true]': { color: 'tint.text', bgcolor: 'tint.bg' } }}
+        sx={{ width: { xs: 40, md: 32 }, height: { xs: 40, md: 32 }, m: { xs: -1, md: -0.5 }, borderRadius: '8px', color: 'text.secondary', '& path': { strokeWidth: 3 }, '&[aria-expanded=true]': { color: 'tint.text', bgcolor: 'tint.bg' }, ...(here && { width: { xs: 44, md: 40 }, height: { xs: 44, md: 40 }, m: { xs: 0, md: 0 }, border: 1, borderColor: 'divider', borderRadius: '10px', bgcolor: 'card' }) }}
       >
         <Icon name="more" />
       </IconButton>
@@ -59,13 +61,13 @@ export function ActionsMenu({ item, onMove, onDeleted }: Props) {
               </MenuItem>
             ))
           : [
-              <MenuItem key="open" component={Link} to={`/applications/${item.id}`}>
+              !here && <MenuItem key="open" component={Link} to={`/applications/${item.id}`}>
                 <Icon name="eye" size={17} /> Open
               </MenuItem>,
-              <MenuItem key="edit" component={Link} to={`/applications/${item.id}/edit`}>
+              !here && <MenuItem key="edit" component={Link} to={`/applications/${item.id}/edit`}>
                 <Icon name="edit" size={17} /> Edit
               </MenuItem>,
-              <MenuItem key="move" onClick={() => setMoving(true)}>
+              !here && <MenuItem key="move" onClick={() => setMoving(true)}>
                 <Icon name="right" size={17} /> Move to
               </MenuItem>,
               item.jobUrl && (

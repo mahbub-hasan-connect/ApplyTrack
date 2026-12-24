@@ -35,6 +35,8 @@ interface ExtraColors {
   raise: string
   /** Background of the chosen menu item and of friendly blue panels, with its text. */
   tint: Soft
+  /** A very pale blue panel. */
+  calm: string
   /** Background of a board column and of a switch. */
   column: string
   /** The empty part of a bar. */
@@ -60,6 +62,7 @@ const light: Tokens = {
   card: '#ffffff',
   raise: '#eef2fb',
   tint: { bg: '#e2ebff', text: '#1d4fd0' },
+  calm: '#f2f6ff',
   column: '#e9eefa',
   track: '#e9eefa',
   glow: '#d6e3ff',
@@ -110,6 +113,7 @@ const dark: Tokens = {
   card: '#161e33',
   raise: '#1f2942',
   tint: { bg: '#1c2f5c', text: '#a9c5ff' },
+  calm: '#19233d',
   column: '#121a2d',
   track: '#28324d',
   glow: '#1a2b55',
@@ -239,7 +243,7 @@ export const theme = createTheme({
       defaultProps: { notched: false },
       styleOverrides: {
         root: ({ theme }) => ({ minHeight: 44, borderRadius: RADIUS, fontSize: 15, lineHeight: '20px', backgroundColor: theme.vars!.palette.card }),
-        input: { height: 20, padding: '12px' },
+        input: ({ theme }) => ({ height: 20, padding: '12px', '&::placeholder': { color: theme.vars!.palette.muted, opacity: 1 } }),
         multiline: { padding: '11px 12px', '& textarea': { padding: 0, height: 'auto', lineHeight: '22px' } },
         notchedOutline: ({ theme }) => ({
           top: 0,

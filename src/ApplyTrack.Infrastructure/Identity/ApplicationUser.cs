@@ -13,4 +13,7 @@ public sealed class ApplicationUser : IdentityUser<Guid>
 {
     /// <summary>The person's name, shown in the app.</summary>
     public string FullName { get; set; } = string.Empty;
+
+    /// <summary>Changes with every new profile photo, so the app knows when to load it again. Null without a photo.</summary>
+    public Guid? PhotoId { get; set; }
 }

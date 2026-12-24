@@ -6,7 +6,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
 import { useColorScheme } from '@mui/material/styles'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { Icon } from './Icon'
 
@@ -17,6 +17,8 @@ interface Props {
   /** The browser tab name when it differs from the visible title. */
   tabTitle?: string
   showAdd?: boolean
+  /** Shows a button that goes back, or to this address when the page was opened directly. */
+  back?: string
   /** Filters or tabs that stay visible together with the title. */
   tools?: ReactNode
   children: ReactNode
@@ -29,7 +31,7 @@ const sides = { px: { xs: 2.5, md: 3 } } as const
 export const BELOW_BAR = 'var(--bar-height, 0px)'
 
 /** One page: a bar that stays at the top with the title, the main buttons and the page's own tools, then the content. */
-export function Page({ title, subtitle, tabTitle, showAdd = true, tools, children }: Props) {
+export function Page({ title, subtitle, tabTitle, showAdd = true, back, tools, children }: Props) {
   const bar = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -62,6 +64,7 @@ export function Page({ title, subtitle, tabTitle, showAdd = true, tools, childre
           <PageTop
             title={title}
             subtitle={subtitle}
+            start={back && <BackButton to={back} />}
             actions={
               <>
                 {showAdd && (
@@ -85,12 +88,15 @@ export function Page({ title, subtitle, tabTitle, showAdd = true, tools, childre
 }
 
 /** The title with its line below, and the buttons on the right. The home page shows it too. */
-export const PageTop = ({ title, subtitle, actions, heading = 'h1' }: { title: string; heading?: 'h1' | 'div'; subtitle?: ReactNode; actions: ReactNode }) => (
+export const PageTop = ({ title, subtitle, start, actions, heading = 'h1' }: { title: string; start?: ReactNode; heading?: 'h1' | 'div'; subtitle?: ReactNode; actions: ReactNode }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minWidth: 0 }}>
     <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-      <Typography variant="h1" component={heading}>
-        {title}
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+        {start}
+        <Typography variant="h1" component={heading}>
+          {title}
+        </Typography>
+      </Box>
       {subtitle && (
         <Typography variant="body2" sx={{ color: 'muted' }}>
           {subtitle}
@@ -122,6 +128,16 @@ export function Curves() {
 
 const roundSx = { width: { xs: 44, md: 40 }, height: { xs: 44, md: 40 }, borderRadius: '50%', border: 1, borderColor: 'divider', bgcolor: 'card', color: 'tint.text', '&:hover': { bgcolor: 'raise' } } as const
 
+function BackButton({ to }: { to: string }) {
+  const navigate = useNavigate()
+  const { key } = useLocation()
+  return (
+    <IconButton aria-label="Back" onClick={() => (key === 'default' ? navigate(to) : navigate(-1))} sx={{ ...roundSx, width: { xs: 40, md: 34 }, height: { xs: 40, md: 34 } }}>
+      <Icon name="left" size={17} />
+    </IconButton>
+  )
+}
+
 function ThemeButton() {
   const { mode, systemMode, setMode } = useColorScheme()
   const isDark = (mode === 'system' ? systemMode : mode) === 'dark'
@@ -132,20 +148,20 @@ function ThemeButton() {
   )
 }
 
-/** The first letter of a name in a filled circle. */
-export const Initial = ({ name }: { name: string }) => (
-  <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: '50%', bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 15, fontWeight: 700 }}>
-    {([...name.trim()][0] ?? '?').toUpperCase()}
+/** The photo, or the first letter of a name, in a filled circle. */
+export const Initial = ({ name, photoUrl, size = 40 }: { name: string; photoUrl?: string | null; size?: number }) => (
+  <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: '50%', overflow: 'hidden', bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: Math.round(size * 0.38), fontWeight: 700 }}>
+    {photoUrl ? <Box component="img" src={photoUrl} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : ([...name.trim()][0] ?? '?').toUpperCase()}
   </Box>
 )
 
 function AccountMenu() {
-  const { user, signOut } = useAuth()
+  const { user, photoUrl, signOut } = useAuth()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <Box sx={{ display: { xs: 'none', md: 'block' } }}>
       <IconButton aria-label="Account" aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(e) => setAnchor(e.currentTarget)} sx={{ width: 'auto', height: 40, p: 0, gap: 0.75, borderRadius: 99, color: 'text.secondary' }}>
-        <Initial name={user?.fullName ?? ''} />
+        <Initial name={user?.fullName ?? ''} photoUrl={photoUrl} />
         <Icon name="down" size={16} />
       </IconButton>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>

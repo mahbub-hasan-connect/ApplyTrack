@@ -90,7 +90,7 @@ export const PrepButton = ({ interview: i, actions, grow }: { interview: Intervi
 )
 
 /** Everything else, behind three dots. */
-export function InterviewMenu({ interview: i, actions }: { interview: Interview; actions: InterviewActions }) {
+export function InterviewMenu({ interview: i, actions, here }: { interview: Interview; actions: InterviewActions; /** On the page of its application. */ here?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const item = (icon: IconName, text: string, onClick: () => void, danger?: boolean) => (
     <MenuItem
@@ -115,9 +115,11 @@ export function InterviewMenu({ interview: i, actions }: { interview: Interview;
         <Icon name="more" />
       </IconButton>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <MenuItem component={Link} to={`/applications/${i.applicationId}`}>
-          <Icon name="eye" size={17} /> Open application
-        </MenuItem>
+        {!here && (
+          <MenuItem component={Link} to={`/applications/${i.applicationId}`}>
+            <Icon name="eye" size={17} /> Open application
+          </MenuItem>
+        )}
         {item('chat', 'Prep notes', () => actions.open(i, 'notes'))}
         {item('edit', 'Edit', () => actions.open(i, 'reschedule'))}
         {item('download', 'Add to calendar', () => actions.download(i))}

@@ -1,11 +1,14 @@
 using ApplyTrack.Application.Common.Interfaces;
+using ApplyTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace ApplyTrack.Infrastructure.Identity;
 
 /// <summary>ASP.NET Identity implementation of <see cref="IUserAccountService"/>.</summary>
 /// <param name="userManager">Identity's account manager (password rules, unique email, hashing, lockout).</param>
-internal sealed class UserAccountService(UserManager<ApplicationUser> userManager) : IUserAccountService
+/// <param name="dbContext">Stores the profile photos.</param>
+internal sealed class UserAccountService(UserManager<ApplicationUser> userManager, AppDbContext dbContext) : IUserAccountService
 {
     /// <inheritdoc />
     public async Task<AccountCreationResult> CreateAsync(string fullName, string email, string password)
@@ -65,5 +68,69 @@ internal sealed class UserAccountService(UserManager<ApplicationUser> userManage
         return ToAccount(user);
     }
 
-    private static UserAccount ToAccount(ApplicationUser user) => new(user.Id, user.FullName, user.Email!);
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return ["Account not found."];
+        }
+
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            return ["Too many wrong passwords. Try again in 15 minutes."];
+        }
+
+        if (!await userManager.CheckPasswordAsync(user, currentPassword))
+        {
+            await userManager.AccessFailedAsync(user);
+            return ["The current password is not right."];
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+        var result = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        return result.Errors.Select(e => e.Description).ToList();
+    }
+
+    /// <inheritdoc />
+    public Task<ProfilePhoto?> FindPhotoAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        dbContext.UserPhotos.Where(p => p.UserId == userId).Select(p => new ProfilePhoto(p.Content, p.ContentType)).SingleOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<UserAccount?> SetPhotoAsync(Guid userId, ProfilePhoto? photo, CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return null;
+        }
+
+        var stored = await dbContext.UserPhotos.SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        if (photo is null)
+        {
+            if (stored is not null)
+            {
+                dbContext.UserPhotos.Remove(stored);
+            }
+        }
+        else
+        {
+            if (stored is null)
+            {
+                stored = new UserPhoto { UserId = userId };
+                dbContext.UserPhotos.Add(stored);
+            }
+
+            stored.Content = photo.Content;
+            stored.ContentType = photo.ContentType;
+        }
+
+        // The account and the photo share one database context, so both are saved together.
+        user.PhotoId = photo is null ? null : Guid.NewGuid();
+        await userManager.UpdateAsync(user);
+        return ToAccount(user);
+    }
+
+    private static UserAccount ToAccount(ApplicationUser user) => new(user.Id, user.FullName, user.Email!, user.PhotoId);
 }

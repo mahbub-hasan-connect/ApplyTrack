@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import type { Interview } from '../api/types'
-import { addDays, formatDate, formatLongDay, formatTime, formatTimeRange, formatWeekday, localDate, localTime, plural, today } from '../format'
+import { addDays, daysOfMonth, formatDate, formatLongDay, formatMonth, formatTime, formatTimeRange, formatWeekday, localDate, localTime, plural, today } from '../format'
 import { MODE_LABELS, ROUND_LABELS } from '../labels'
 import { Icon, type IconName } from './Icon'
 import { InterviewMenu, MainButton, MODE_ICONS, PrepButton, canComplete, roundAndRole, type InterviewActions } from './interviewActions'
@@ -176,7 +176,7 @@ function Day({ day, interviews, actions, onChange, onAdd }: { day: string; inter
   )
 }
 
-const Step = ({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) => (
+export const Step = ({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) => (
   <IconButton aria-label={label} onClick={onClick} sx={{ width: { xs: 44, md: 34 }, height: { xs: 44, md: 34 }, borderRadius: '8px', border: 1, borderColor: 'divider', bgcolor: 'card' }}>
     <Icon name={icon} size={16} />
   </IconButton>
@@ -208,20 +208,16 @@ function Block({ interview: i, actions, top, height, left, width }: { interview:
   )
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /** A month where a dot marks a day with an interview, a deadline or an offer to answer. */
 function Month({ day, interviews, dueDays, onSelect }: { day: string; interviews: Interview[]; dueDays: string[]; onSelect: (day: string) => void }) {
   const [month, setMonth] = useState(day.slice(0, 7))
   const firstDay = `${month}-01`
-  const start = addDays(firstDay, -new Date(firstDay).getUTCDay())
-  const daysInMonth = Number(addDays(`${addDays(firstDay, 31).slice(0, 7)}-01`, -1).slice(8))
-  const weeks = Math.ceil((new Date(firstDay).getUTCDay() + daysInMonth) / 7)
   const interviewDays = new Set(interviews.filter((i) => i.status !== 'Cancelled').map(dayOf))
-  const title = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(firstDay))
 
   return (
-    <Card title={title} aside={
+    <Card title={formatMonth(firstDay)} aside={
       <Box sx={{ display: 'flex', gap: 0.75 }}>
         <Step icon="back" label="Previous month" onClick={() => setMonth(addDays(firstDay, -1).slice(0, 7))} />
         <Step icon="forward" label="Next month" onClick={() => setMonth(addDays(firstDay, 31).slice(0, 7))} />
@@ -233,8 +229,7 @@ function Month({ day, interviews, dueDays, onSelect }: { day: string; interviews
             {name}
           </Box>
         ))}
-        {Array.from({ length: weeks * 7 }, (_, index) => {
-          const date = addDays(start, index)
+        {daysOfMonth(month).map((date) => {
           const selected = date === day
           const hasInterview = interviewDays.has(date)
           const isDue = dueDays.includes(date)

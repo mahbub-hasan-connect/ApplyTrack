@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { NotificationsProvider, useNotifications } from '../notifications'
 import { Icon, type IconName } from './Icon'
 import { Logo } from './Logo'
 
@@ -22,26 +23,32 @@ const INTERVIEWS: NavItem = { label: 'Interviews', to: '/interviews', icon: 'int
 const OFFERS: NavItem = { label: 'Offers', to: '/offers', icon: 'offers' }
 const INSIGHTS: NavItem = { label: 'Insights', to: '/insights', icon: 'insights' }
 
-const SIDEBAR = [DASHBOARD, APPLICATIONS, BOARD, INTERVIEWS, OFFERS, INSIGHTS]
+const CALENDAR: NavItem = { label: 'Calendar', to: '/calendar', icon: 'calendar' }
+const NOTIFICATIONS: NavItem = { label: 'Notifications', to: '/notifications', icon: 'bell' }
+
+const SIDEBAR = [DASHBOARD, APPLICATIONS, BOARD, INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS]
 const BOTTOM_BAR = [DASHBOARD, APPLICATIONS, ADD, BOARD]
-const MORE = [INTERVIEWS, OFFERS, INSIGHTS, { label: 'Settings', to: '/settings' }]
+const MORE = [INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, { label: 'Settings', to: '/settings' }]
 
 /** The frame around every signed-in page: a sidebar on wide screens, a bottom bar on phones. */
 export function Layout() {
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ flex: 1, display: 'flex' }}>
-        <Sidebar />
-        <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
-          <Outlet />
+    <NotificationsProvider>
+      <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ flex: 1, display: 'flex' }}>
+          <Sidebar />
+          <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
+            <Outlet />
+          </Box>
         </Box>
+        <BottomBar />
       </Box>
-      <BottomBar />
-    </Box>
+    </NotificationsProvider>
   )
 }
 
 export function Sidebar() {
+  const { unread } = useNotifications()
   return (
     <Box
       component="aside"
@@ -89,11 +96,12 @@ export function Sidebar() {
           >
             <Icon name={item.icon} />
             {item.label}
+            {item === NOTIFICATIONS && <Unread count={unread} />}
           </Box>
         ))}
       </Box>
       {/* A low window has no room for it. */}
-      <Box sx={{ mt: 'auto', flex: 'none', p: '14px 12px 16px', borderRadius: '14px', bgcolor: 'tint.bg', textAlign: 'center', '@media (max-height: 539px)': { display: 'none' } }}>
+      <Box sx={{ mt: 'auto', flex: 'none', p: '14px 12px 16px', borderRadius: '14px', bgcolor: 'tint.bg', textAlign: 'center', '@media (max-height: 659px)': { display: 'none' } }}>
         <Rocket />
         <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
           Stay on track!
@@ -103,6 +111,14 @@ export function Sidebar() {
     </Box>
   )
 }
+
+/** How many notifications are new. */
+const Unread = ({ count }: { count: number }) =>
+  count > 0 && (
+    <Box component="span" aria-label={`${count} unread`} role="img" sx={{ display: 'grid', placeItems: 'center', flex: 'none', minWidth: 22, height: 22, px: 0.5, ml: 'auto', mr: -0.5, borderRadius: 99, fontSize: 12, fontWeight: 700, color: 'primary.contrastText', bgcolor: 'primary.main' }}>
+      {count > 99 ? '99+' : count}
+    </Box>
+  )
 
 const Rocket = () => (
   <svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true">
@@ -139,6 +155,7 @@ const tabSx = {
 function BottomBar() {
   const { pathname } = useLocation()
   const { signOut } = useAuth()
+  const { unread } = useNotifications()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const close = () => setAnchor(null)
 
@@ -171,13 +188,17 @@ function BottomBar() {
         </Box>
       ))}
       <Box component="button" type="button" aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(e) => setAnchor(e.currentTarget)} sx={tabSx}>
-        <Icon name="more" size={20} />
+        <Box component="span" sx={{ position: 'relative', display: 'flex' }}>
+          <Icon name="more" size={20} />
+          {unread > 0 && <Box component="span" sx={{ position: 'absolute', top: -2, right: -6, width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}
+        </Box>
         More
       </Box>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={close} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
         {MORE.map((item) => (
           <MenuItem key={item.to} component={Link} to={item.to} onClick={close}>
             {item.label}
+            {item === NOTIFICATIONS && <Unread count={unread} />}
           </MenuItem>
         ))}
         <MenuItem onClick={signOut}>Sign out</MenuItem>

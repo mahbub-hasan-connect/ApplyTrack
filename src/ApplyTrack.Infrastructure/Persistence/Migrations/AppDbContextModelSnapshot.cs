@@ -340,6 +340,76 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                     b.ToTable("Offers", (string)null);
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.ReadNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("ReadNotifications", (string)null);
+                });
+
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.ReminderSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DeadlineDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Deadlines")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("FollowUps")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Interviews")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NoAnswer")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OfferDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Offers")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("ReminderSettings", (string)null);
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.StarStory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -471,6 +541,9 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("PhotoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -492,6 +565,25 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("ApplyTrack.Infrastructure.Identity.UserPhoto", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserPhotos", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -608,6 +700,24 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.ReadNotification", b =>
+                {
+                    b.HasOne("ApplyTrack.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ApplyTrack.Domain.Entities.ReminderSettings", b =>
+                {
+                    b.HasOne("ApplyTrack.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ApplyTrack.Domain.Entities.StarStory", b =>
                 {
                     b.HasOne("ApplyTrack.Infrastructure.Identity.ApplicationUser", null)
@@ -622,6 +732,15 @@ namespace ApplyTrack.Infrastructure.Persistence.Migrations
                     b.HasOne("ApplyTrack.Domain.Entities.JobApplication", null)
                         .WithMany("_timeline")
                         .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ApplyTrack.Infrastructure.Identity.UserPhoto", b =>
+                {
+                    b.HasOne("ApplyTrack.Infrastructure.Identity.ApplicationUser", null)
+                        .WithOne()
+                        .HasForeignKey("ApplyTrack.Infrastructure.Identity.UserPhoto", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import type { ApplicationStatus } from '../api/types'
-import { Icon, type IconName } from './Icon'
+import { Icon, IconTile, type IconName } from './Icon'
 
 // Small building blocks used by many pages.
 
@@ -50,12 +50,13 @@ export const Chip = ({ children }: { children: ReactNode }) => (
 export const cardSx = { bgcolor: 'card', border: 1, borderColor: 'divider', borderRadius: '16px', boxShadow: '0 2px 10px rgba(37, 70, 150, 0.05)' } as const
 
 /** A white card, with a title when it has one. */
-export function Card({ title, icon, subtitle, aside, flush, children }: { title?: string; icon?: IconName; subtitle?: string; aside?: ReactNode; /** The content reaches the edges, like a table. */ flush?: boolean; children: ReactNode }) {
+export function Card({ title, icon, tile, subtitle, aside, flush, children }: { title?: string; icon?: IconName; /** An icon on a pale square, for the parts of a form. */ tile?: IconName; subtitle?: string; aside?: ReactNode; /** The content reaches the edges, like a table. */ flush?: boolean; children: ReactNode }) {
   return (
     <Box component="section" aria-label={title} sx={{ ...cardSx, minWidth: 0, p: { xs: 2, md: 2.5 }, ...(flush && { px: { xs: 0, md: 0 }, pb: { xs: 0, md: 0 } }) }}>
       {title && (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 34, mb: flush ? 1 : 1.5, ...(flush && { px: { xs: 2, md: 2.5 } }) }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+            {tile && <IconTile name={tile} />}
             {icon && (
               <Box component="span" sx={{ display: 'flex', color: 'primary.main' }}>
                 <Icon name={icon} size={19} />
@@ -109,9 +110,9 @@ export const CoverLink = ({ id, children }: { id: string; children: ReactNode })
 )
 
 /** A few choices side by side, where one is active. */
-export function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [value: T, text: string, icon?: IconName])[]; onChange: (value: T) => void }) {
+export function Switch<T extends string>({ label, value, options, onChange, fill }: { label: string; value: T | ''; /** As wide and high as a text field. */ fill?: boolean; options: readonly (readonly [value: T, text: string, icon?: IconName])[]; onChange: (value: T) => void }) {
   return (
-    <Box role="group" aria-label={label} sx={{ display: 'inline-flex', flex: 'none', maxWidth: '100%', p: '3px', borderRadius: '10px', bgcolor: 'column', overflowX: 'auto', scrollbarWidth: 'none' }}>
+    <Box role="group" aria-label={label} sx={{ display: fill ? 'flex' : 'inline-flex', flex: 'none', maxWidth: '100%', p: '3px', borderRadius: '10px', bgcolor: 'column', overflowX: 'auto', scrollbarWidth: 'none' }}>
       {options.map(([option, text, icon]) => (
         <Button
           key={option}
@@ -121,9 +122,10 @@ export function Switch<T extends string>({ label, value, options, onChange }: { 
           onClick={() => onChange(option)}
           startIcon={icon && <Icon name={icon} size={15} />}
           sx={[{
-            flex: 'none',
+            flex: fill ? '1 0 auto' : 'none',
             minWidth: 0,
-            height: { xs: 38, md: 32 },
+            height: { xs: 38, md: fill ? 38 : 32 },
+            ...(fill && { px: { xs: 0.5, sm: 1 } }),
             color: option === value ? 'tint.text' : 'text.secondary',
             bgcolor: option === value ? 'card' : 'transparent',
             boxShadow: option === value ? '0 1px 3px rgba(20, 40, 90, 0.14)' : 'none',
@@ -141,27 +143,56 @@ export function Switch<T extends string>({ label, value, options, onChange }: { 
   )
 }
 
-/** A titled part of a page: the title on the left, the content on the right, a thin line above. */
-export function Section({ title, first, children }: { title: string; first?: boolean; children: ReactNode }) {
-  return (
-    <Box
-      component="section"
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '168px minmax(0, 1fr)' },
-        gap: { xs: 2, md: 3 },
-        py: 3.5,
-        borderTop: first ? 0 : 1,
-        borderColor: 'divider',
-      }}
-    >
-      <Typography variant="h3" component="h2">
-        {title}
-      </Typography>
-      <div>{children}</div>
-    </Box>
-  )
+/** The text above a field. */
+const fieldLabelSx = { mb: 1, color: 'text.secondary' } as const
+
+/** A few choices like a text field. Pressing the chosen one again empties it. */
+export const ChoiceField = ({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [value: string, text: string])[]; onChange: (value: string) => void }) => (
+  <Box sx={{ minWidth: 0 }}>
+    <Typography aria-hidden="true" sx={fieldLabelSx}>
+      {label}
+    </Typography>
+    <Switch fill label={label} value={value} options={options} onChange={(option) => onChange(option === value ? '' : option)} />
+  </Box>
+)
+
+/** A button in a row of underlined tabs. */
+export const tabSx = (active: boolean) =>
+  ({ display: 'inline-flex', alignItems: 'center', gap: 1, flex: 'none', height: 44, px: 0.5, border: 0, borderBottomWidth: 3, borderBottomStyle: 'solid', bgcolor: 'transparent', cursor: 'pointer', borderColor: active ? 'primary.main' : 'transparent', font: 'inherit', fontSize: 14, fontWeight: 600, textDecoration: 'none', color: active ? 'tint.text' : 'text.secondary', '&:hover': { color: 'tint.text' }, '&:focus-visible': { outlineOffset: -2 } }) as const
+
+export const tabRowSx = { display: 'flex', columnGap: { xs: 1.25, md: 3.5 }, borderBottom: 1, borderColor: 'divider', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' } as const
+
+export interface Step {
+  key: string
+  /** A colour name from the theme. */
+  color: string
+  title: string
+  when: string
+  text?: string | null
+  action?: ReactNode
 }
+
+/** What happened, one below the other, with a coloured dot for each. */
+export const Steps = ({ steps }: { steps: Step[] }) => (
+  <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+    {steps.map((step, index) => (
+      <Box component="li" key={step.key} sx={{ position: 'relative', pl: 3.5, pb: index < steps.length - 1 ? 2 : 0, overflowWrap: 'anywhere' }}>
+        {index < steps.length - 1 && <Box sx={{ position: 'absolute', left: 7, top: 18, bottom: -4, width: '2px', bgcolor: 'divider' }} />}
+        <Box sx={{ position: 'absolute', left: 1, top: 3, width: 14, height: 14, borderRadius: '50%', bgcolor: step.color, border: 2, borderColor: 'card', outline: '1px solid', outlineColor: 'field' }} />
+        <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{step.title}</Typography>
+        <Typography variant="body2" sx={{ color: 'muted' }}>
+          {step.when}
+        </Typography>
+        {step.text && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {step.text}
+          </Typography>
+        )}
+        {step.action}
+      </Box>
+    ))}
+  </Box>
+)
 
 /** Two equal columns that become one on a phone. */
 export const TwoColumns = ({ children }: { children: ReactNode }) => (

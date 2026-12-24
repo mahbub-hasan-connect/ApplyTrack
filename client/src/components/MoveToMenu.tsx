@@ -5,6 +5,7 @@ import { useState } from 'react'
 import type { ApplicationStatus } from '../api/types'
 import { moveTargets } from '../labels'
 import { Icon } from './Icon'
+import { StatusDot } from './ui'
 import type { Movable } from './useMoveStatus'
 
 /** The "Move to" button and its list of allowed statuses. */
@@ -32,6 +33,7 @@ export function MoveToMenu({ item, onMove, ...button }: { item: Movable; onMove:
               onMove(to)
             }}
           >
+            <StatusDot status={to} />
             {to}
           </MenuItem>
         ))}

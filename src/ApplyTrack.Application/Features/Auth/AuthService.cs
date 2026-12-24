@@ -9,6 +9,9 @@ namespace ApplyTrack.Application.Features.Auth;
 /// <param name="tokens">Issues the token the client sends on every request.</param>
 public sealed class AuthService(IUserAccountService accounts, IJwtTokenGenerator tokens)
 {
+    /// <summary>The largest profile photo, in bytes (2 MB).</summary>
+    public const int PhotoMaxBytes = 2 * 1024 * 1024;
+
     /// <summary>Creates an account and signs the person in.</summary>
     /// <exception cref="DomainException">When the email is taken or the password is too weak.</exception>
     public async Task<AuthResponse> SignUpAsync(SignUpRequest request)
@@ -33,6 +36,46 @@ public sealed class AuthService(IUserAccountService accounts, IJwtTokenGenerator
     /// <summary>Changes the signed-in person's name.</summary>
     public async Task<UserAccount> UpdateMeAsync(Guid userId, UpdateMeRequest request) =>
         await accounts.RenameAsync(userId, request.FullName.Trim()) ?? throw new NotFoundException("Account not found.");
+
+    /// <summary>Changes the signed-in person's password.</summary>
+    /// <exception cref="DomainException">When the current password is wrong or the new one is too weak.</exception>
+    public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
+    {
+        var errors = await accounts.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
+        if (errors.Count > 0)
+        {
+            throw new DomainException(string.Join(" ", errors));
+        }
+    }
+
+    /// <summary>The signed-in person's photo.</summary>
+    public async Task<ProfilePhoto> GetPhotoAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await accounts.FindPhotoAsync(userId, cancellationToken) ?? throw new NotFoundException("There is no photo.");
+
+    /// <summary>Replaces the signed-in person's photo. Only a real JPG or PNG is accepted, whatever the file is called.</summary>
+    /// <exception cref="DomainException">When the file is too large or not a JPG or PNG.</exception>
+    public async Task<UserAccount> SetPhotoAsync(Guid userId, byte[] content, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (content.Length > PhotoMaxBytes)
+        {
+            throw new DomainException("The photo can be 2 MB at most.");
+        }
+
+        var contentType = PictureType(content) ?? throw new DomainException("Choose a JPG or PNG picture.");
+        return await accounts.SetPhotoAsync(userId, new ProfilePhoto(content, contentType), cancellationToken)
+            ?? throw new NotFoundException("Account not found.");
+    }
+
+    /// <summary>Removes the signed-in person's photo.</summary>
+    public async Task<UserAccount> RemovePhotoAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await accounts.SetPhotoAsync(userId, null, cancellationToken) ?? throw new NotFoundException("Account not found.");
+
+    /// <summary>The type that the first bytes of a picture tell, or null for anything else.</summary>
+    private static string? PictureType(ReadOnlySpan<byte> content) =>
+        content.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
+        : content.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? "image/png"
+        : null;
 
     private AuthResponse IssueToken(UserAccount account)
     {

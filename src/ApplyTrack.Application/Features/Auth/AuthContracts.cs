@@ -25,6 +25,13 @@ public sealed record LoginRequest(
 /// <param name="FullName">The new name.</param>
 public sealed record UpdateMeRequest([Required, MaxLength(100)] string FullName);
 
+/// <summary>Body of "change my password".</summary>
+/// <param name="CurrentPassword">The password used until now.</param>
+/// <param name="NewPassword">At least 8 characters with upper case, lower case and a digit.</param>
+public sealed record ChangePasswordRequest(
+    [Required, MaxLength(128)] string CurrentPassword,
+    [Required, MaxLength(128)] string NewPassword);
+
 /// <summary>Returned after a successful sign-up or login.</summary>
 /// <param name="Token">Sent on every later request as <c>Authorization: Bearer &lt;token&gt;</c>.</param>
 /// <param name="ExpiresAtUtc">When the token stops working (UTC).</param>

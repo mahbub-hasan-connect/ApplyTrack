@@ -27,6 +27,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>All STAR stories of all users.</summary>
     public DbSet<StarStory> StarStories => Set<StarStory>();
 
+    /// <summary>The reminder settings of all users who changed them.</summary>
+    public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();
+
+    /// <summary>Which notifications were read, of all users.</summary>
+    public DbSet<ReadNotification> ReadNotifications => Set<ReadNotification>();
+
+    /// <summary>The profile photos of all users.</summary>
+    public DbSet<UserPhoto> UserPhotos => Set<UserPhoto>();
+
     /// <inheritdoc />
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

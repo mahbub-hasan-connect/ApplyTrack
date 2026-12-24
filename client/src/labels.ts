@@ -47,6 +47,9 @@ export const ROUND_LABELS: Record<InterviewRound, string> = {
   Other: 'Other',
 }
 
+/** "Technical interview", "HR screen" */
+export const roundTitle = (round: InterviewRound) => (round === 'HrScreen' ? 'HR screen' : round === 'Other' ? 'Interview' : `${ROUND_LABELS[round]} interview`)
+
 export const MODE_LABELS: Record<InterviewMode, string> = { Online: 'Online', Phone: 'Phone', Onsite: 'Onsite' }
 
 /** The yes/no benefits of an offer. */
@@ -71,3 +74,6 @@ export const sameOptions = (values: string[]): Option[] => values.map((v) => [v,
 /** The statuses an application may move to. The server checks the same rules again. */
 export const moveTargets = (status: ApplicationStatus, appliedOn: string | null) =>
   STATUSES.filter((to) => to !== status && to !== 'Saved' && !(to === 'Rejected' && appliedOn === null))
+
+/** True for the reminder the app makes itself, which only says "Follow up with ...". */
+export const isUsualFollowUp = (title: string, company: string) => title === `Follow up with ${company}`

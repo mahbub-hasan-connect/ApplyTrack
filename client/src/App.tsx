@@ -5,10 +5,12 @@ import { ApplicationDetailsPage } from './pages/ApplicationDetailsPage'
 import { ApplicationFormPage } from './pages/ApplicationFormPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { BoardPage } from './pages/BoardPage'
+import { CalendarPage } from './pages/CalendarPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
 import { InsightsPage } from './pages/InsightsPage'
 import { InterviewsPage } from './pages/InterviewsPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { OffersPage } from './pages/OffersPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SignInPage } from './pages/SignInPage'
@@ -49,6 +51,8 @@ export default function App() {
         <Route path="/interviews" element={<InterviewsPage />} />
         <Route path="/offers" element={<OffersPage />} />
         <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

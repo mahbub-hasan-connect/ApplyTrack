@@ -19,6 +19,7 @@ const PATHS = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   down: 'M7 10l5 5 5-5',
   right: 'M5 12h14M13 6l6 6-6 6',
+  left: 'M19 12H5M11 6l-6 6 6 6',
   bolt: 'M13.5 3L5 13.5h6L10.5 21 19 10.5h-6z',
   bars: 'M5 14.5h2.5a.5.5 0 0 1 .5.5v4.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V15a.5.5 0 0 1 .5-.5M10.75 9.5h2.5a.5.5 0 0 1 .5.5v9.5a.5.5 0 0 1-.5.5h-2.5a.5.5 0 0 1-.5-.5V10a.5.5 0 0 1 .5-.5M16.5 4H19a.5.5 0 0 1 .5.5v15a.5.5 0 0 1-.5.5h-2.5a.5.5 0 0 1-.5-.5v-15a.5.5 0 0 1 .5-.5',
   menu: 'M4 7h16M4 12h16M4 17h16',
@@ -44,6 +45,13 @@ const PATHS = {
   pulse: 'M3 12h4l3-7 4 14 3-7h4',
   pie: 'M11 4.5A8 8 0 1 0 19.5 13H11zM14.5 3.5V9.5H20.5A6.5 6.5 0 0 0 14.5 3.5',
   shield: 'M12 3.5l7.5 2.8v5.2c0 4.6-3 7.8-7.5 9.5-4.5-1.7-7.5-4.9-7.5-9.5V6.3zM8.8 12.2l2.3 2.2 4.2-4.4',
+  calendar: 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1M4 10h16M8 3.5V8M16 3.5V8M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 16.8h.01M12 16.8h.01M16 16.8h.01',
+  wallet: 'M4 8.5h16V20H4zM4 8.5L16 4v4.5M16.5 14.2h.01',
+  note: 'M5 4h14v10l-5 6H5zM14 20v-6h5M8.5 8.5h7M8.5 12h4',
+  monitor: 'M4 5h16v11H4zM12 16v4M8.5 20h7',
+  file: 'M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12.5h6M9 16h6',
+  mail: 'M4 6h16v12.5H4zM4 7l8 6.5L20 7',
+  undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3',
 } as const
 
 export type IconName = keyof typeof PATHS
@@ -61,6 +69,13 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     </Box>
   )
 }
+
+/** An icon on a pale rounded square. */
+export const IconTile = ({ name, size = 36, quiet }: { name: IconName; size?: number; /** Grey-blue instead of blue. */ quiet?: boolean }) => (
+  <Box component="span" sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: '10px', color: quiet ? 'text.secondary' : 'primary.main', bgcolor: quiet ? 'raise' : 'tint.bg' }}>
+    <Icon name={name} size={18} />
+  </Box>
+)
 
 /** An icon on a pale circle of its own colour. */
 export const IconCircle = ({ name, size = 44, color = 'primary.main' }: { name: IconName; size?: number; color?: string }) => (
