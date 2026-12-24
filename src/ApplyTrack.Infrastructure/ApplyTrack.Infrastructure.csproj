@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Technical details: database (EF Core), and later Identity, files, email, AI clients. -->
+  <!-- Technical details: database (EF Core), accounts, tokens and the Excel file. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
