@@ -1,6 +1,7 @@
 using ApplyTrack.Api.Extensions;
 using ApplyTrack.Application.Common.Interfaces;
 using ApplyTrack.Application.Features.Auth;
+using ApplyTrack.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -63,7 +64,15 @@ public sealed class AuthController(AuthService authService) : ControllerBase
     public async Task<ActionResult<UserAccount>> SetPhoto(CancellationToken cancellationToken)
     {
         using var content = new MemoryStream();
-        await Request.Body.CopyToAsync(content, cancellationToken);
+        try
+        {
+            await Request.Body.CopyToAsync(content, cancellationToken);
+        }
+        catch (BadHttpRequestException exception) when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            throw new DomainException(AuthService.PhotoTooLarge);
+        }
+
         return Ok(await authService.SetPhotoAsync(User.GetUserId(), content.ToArray(), cancellationToken));
     }
 

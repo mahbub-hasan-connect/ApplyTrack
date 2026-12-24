@@ -81,6 +81,7 @@ and opens the browser. `.\stop.ps1` stops both.
 
 To see it with example data, run `powershell -ExecutionPolicy Bypass -File .\tools\seed-demo.ps1` while the app is
 running. It asks for a password and makes a demo account.
+Add `-SecondOffer -MoreSamples` for 27 made-up applications in every status, with interviews, offers and follow-ups.
 
 ## Test it
 

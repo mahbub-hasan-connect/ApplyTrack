@@ -12,6 +12,9 @@ public sealed class AuthService(IUserAccountService accounts, IJwtTokenGenerator
     /// <summary>The largest profile photo, in bytes (2 MB).</summary>
     public const int PhotoMaxBytes = 2 * 1024 * 1024;
 
+    /// <summary>What a person reads when the photo is too large.</summary>
+    public const string PhotoTooLarge = "The photo can be 2 MB at most.";
+
     /// <summary>Creates an account and signs the person in.</summary>
     /// <exception cref="DomainException">When the email is taken or the password is too weak.</exception>
     public async Task<AuthResponse> SignUpAsync(SignUpRequest request)
@@ -59,7 +62,7 @@ public sealed class AuthService(IUserAccountService accounts, IJwtTokenGenerator
         ArgumentNullException.ThrowIfNull(content);
         if (content.Length > PhotoMaxBytes)
         {
-            throw new DomainException("The photo can be 2 MB at most.");
+            throw new DomainException(PhotoTooLarge);
         }
 
         var contentType = PictureType(content) ?? throw new DomainException("Choose a JPG or PNG picture.");

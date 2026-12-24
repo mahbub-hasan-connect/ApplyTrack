@@ -46,6 +46,11 @@ public sealed class OfferTests(ApiFixture api)
         Assert.Equal((OfferAnswer.Accepted, false), (accepted.Answer, accepted.AnsweredOn is null));
         Assert.Equal(OfferAnswer.Accepted, (await client.ReadAsync<ApplicationResponse>(url)).Offer!.Answer);
 
+        // An answered offer goes below the ones that still wait.
+        await client.SendAsync<OfferResponse>(HttpMethod.Post, $"{url}/offer/answer", new AnswerOfferRequest(OfferAnswer.Pending));
+        await client.SendAsync<OfferResponse>(HttpMethod.Post, $"{secondUrl}/offer/answer", new AnswerOfferRequest(OfferAnswer.Declined));
+        Assert.Equal(["Acme", "Second"], (await client.ReadAsync<List<OfferResponse>>("/api/offers")).Select(o => o.Company));
+
         await client.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"{url}/offer");
         await client.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Delete, secondUrl);
         Assert.Empty(await client.ReadAsync<List<OfferResponse>>("/api/offers"));

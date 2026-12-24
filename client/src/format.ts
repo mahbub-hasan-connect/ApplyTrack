@@ -79,7 +79,8 @@ export const plural = (count: number, word: string) => `${count} ${word}${count 
 export const isPast = (utc: string) => new Date(utc) <= new Date()
 
 /** The number in a text field, or null when it is empty. People type "25,000", so commas and spaces are fine. */
-export const toNumber = (text: string) => (text.trim() === '' ? null : Number(text.replace(/[,\s]/g, '')))
+export const toNumber = (text: string) =>
+  text.trim() === '' ? null : Number(text.replace(/[,\s]/g, '').replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6)))
 
 /** "Wednesday, 23 December" */
 export const formatLongDay = (date: string) =>

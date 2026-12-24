@@ -11,11 +11,12 @@ namespace ApplyTrack.Application.Features.Offers;
 /// <param name="timeProvider">Source of the current time.</param>
 public sealed class OfferService(IJobApplicationRepository applications, TimeProvider timeProvider)
 {
-    /// <summary>All offers, the one to decide first on top.</summary>
+    /// <summary>All offers: those that wait for an answer first, the one to decide soonest on top.</summary>
     public async Task<IReadOnlyList<OfferResponse>> ListAsync(Guid userId, CancellationToken cancellationToken = default) =>
         (await applications.ListAllAsync(userId, cancellationToken))
             .Where(a => a.Offer is not null)
-            .OrderBy(a => a.Offer!.DecideBy ?? DateOnly.MaxValue)
+            .OrderBy(a => a.Offer!.Answer != OfferAnswer.Pending)
+            .ThenBy(a => a.Offer!.DecideBy ?? DateOnly.MaxValue)
             .ThenBy(a => a.Company, StringComparer.OrdinalIgnoreCase)
             .Select(a => OfferResponse.From(a, a.Offer!))
             .ToList();

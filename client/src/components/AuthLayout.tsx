@@ -3,6 +3,7 @@ import Typography from '@mui/material/Typography'
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from './Logo'
+import { ThemeButton } from './Page'
 import { cardSx, PublicFrame } from './PublicFrame'
 
 /**
@@ -16,6 +17,9 @@ export function AuthLayout({ title, text, children }: { title: string; text: str
 
   return (
     <PublicFrame>
+      <Box sx={{ position: 'absolute', top: { xs: 8, md: 16 }, right: { xs: 12, md: 24 } }}>
+        <ThemeButton />
+      </Box>
       <Box
         component="main"
         sx={{
