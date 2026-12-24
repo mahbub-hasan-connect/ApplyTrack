@@ -43,7 +43,7 @@ export function SignInPage() {
       </Stack>
       <Typography sx={{ mt: 2, color: 'text.secondary' }}>
         New here?{' '}
-        <Link component={RouterLink} to="/signup" underline="always">
+        <Link component={RouterLink} to="/signup" underline="always" sx={{ color: 'tint.text' }}>
           Create an account
         </Link>
       </Typography>

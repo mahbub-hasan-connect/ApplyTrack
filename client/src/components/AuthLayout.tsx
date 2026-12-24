@@ -39,7 +39,7 @@ export function AuthLayout({ title, text, children }: { title: string; text: str
           </Box>
           <Box sx={{ display: { xs: 'none', md: 'block' } }}>
             <Typography sx={{ mt: 4, fontSize: 44, lineHeight: 1.1, fontWeight: 600, letterSpacing: '-0.022em', textWrap: 'balance' }}>
-              Stay on track, all the way to the offer.
+              Track every job application in one place.
             </Typography>
             <Typography sx={{ mt: 2, fontSize: 19, lineHeight: 1.4, color: 'text.secondary' }}>{text}</Typography>
           </Box>
