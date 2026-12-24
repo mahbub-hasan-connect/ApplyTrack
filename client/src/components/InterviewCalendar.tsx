@@ -157,7 +157,7 @@ function Day({ day, interviews, actions, onChange, onAdd }: { day: string; inter
         ))}
         {showNow && (
           <Box sx={{ position: 'absolute', left: 0, right: 0, top: (nowMinutes / 60) * HOUR_HEIGHT, height: 2, bgcolor: 'status.Rejected', pointerEvents: 'none' }}>
-            <Box component="span" sx={{ position: 'absolute', left: 6, top: -9, px: 0.75, borderRadius: '5px', fontSize: 12, lineHeight: '20px', fontWeight: 600, color: 'primary.contrastText', bgcolor: 'error.main' }}>
+            <Box component="span" sx={{ position: 'absolute', left: 6, top: -9, px: 0.75, borderRadius: '5px', fontSize: 12, lineHeight: '20px', fontWeight: 600, color: 'error.contrastText', bgcolor: 'error.main' }}>
               {formatTime(now)}
             </Box>
           </Box>

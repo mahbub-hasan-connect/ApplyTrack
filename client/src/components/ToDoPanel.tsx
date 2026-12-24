@@ -43,7 +43,7 @@ export function ToDoPanel({ toDo }: { toDo: Dashboard['toDo'] }) {
       icon="applications"
       aside={
         items.length > SHORT && (
-          <Button size="small" aria-expanded={all} onClick={() => setAll(!all)} endIcon={<Icon name={all ? 'up' : 'right'} size={15} />} sx={{ mr: -1 }}>
+          <Button size="small" aria-expanded={all} onClick={() => setAll(!all)} endIcon={<Icon name={all ? 'up' : 'right'} size={15} />} sx={{ mr: -1, color: 'tint.text' }}>
             {all ? 'Show less' : `View all ${items.length}`}
           </Button>
         )

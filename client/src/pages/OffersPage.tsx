@@ -240,7 +240,7 @@ function Details({ offer: o, onChanged }: { offer: Offer; onChanged: () => Promi
       <Box sx={{ mt: 'auto', pt: 2, borderTop: 1, borderColor: 'divider', display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {isWaiting(o) ? (
           <>
-            <Button variant="contained" disabled={busy} startIcon={<Icon name="check" />} onClick={() => answer('Accepted', 'Pending')} sx={{ bgcolor: 'good.main', '&:hover': { bgcolor: 'good.text' } }}>
+            <Button variant="contained" disabled={busy} startIcon={<Icon name="check" />} onClick={() => answer('Accepted', 'Pending')} sx={{ color: 'card', bgcolor: 'good.main', '&:hover': { bgcolor: 'good.text' } }}>
               Accept offer
             </Button>
             <Button variant="outlined" color="inherit" disabled={busy} onClick={() => answer('Declined', 'Pending')}>

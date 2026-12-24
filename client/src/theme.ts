@@ -20,6 +20,7 @@ interface Tokens extends ExtraColors {
   accentHover: string
   onAccent: string
   late: string
+  onLate: string
 }
 
 interface ExtraColors {
@@ -75,6 +76,7 @@ const light: Tokens = {
   accentHover: '#1d4fd0',
   onAccent: '#ffffff',
   late: '#ad1c1c',
+  onLate: '#ffffff',
   good: { main: '#15803d', bg: '#e6f7ec', text: '#116b34' },
   warn: { main: '#d97706', bg: '#fff0d9', text: '#824100' },
   bad: { bg: '#ffe4e4', text: '#ad1c1c' },
@@ -107,30 +109,31 @@ const light: Tokens = {
   },
 }
 
-// Charcoal with off-white, like the dark home page. Only a status, a warning or a company square has a colour of its own.
+// Charcoal with off-white text and the blue of the light theme, like the dark home page. That blue is too dark for small text here, so text uses tint.text.
 const dark: Tokens = {
-  page: '#1a1a1a',
-  side: '#171717',
-  card: '#242424',
-  raise: '#303030',
-  tint: { bg: '#3d3c39', text: '#eae5d9' },
-  calm: '#2a2a29',
-  column: '#1f1f1f',
-  track: '#3a3a3a',
-  glow: '#2c2b29',
-  line: '#373737',
-  field: '#82807c',
-  ink: '#ffffff',
-  ink2: '#c6c6c6',
-  muted: '#a9a9a9',
-  accent: '#eae5d9',
-  accentHover: '#f7f3e9',
-  onAccent: '#1a1a1a',
+  page: '#1a1a1b',
+  side: '#171718',
+  card: '#242425',
+  raise: '#303032',
+  tint: { bg: '#31353d', text: '#8fb4f2' },
+  calm: '#29292b',
+  column: '#1f1f20',
+  track: '#3a3a3c',
+  glow: '#26282d',
+  line: '#363638',
+  field: '#82817e',
+  ink: '#ecebe7',
+  ink2: '#c4c3bf',
+  muted: '#a9a8a4',
+  accent: '#2f6bde',
+  accentHover: '#2359bf',
+  onAccent: '#ffffff',
   late: '#ff9a9a',
+  onLate: '#1a1a1b',
   good: { main: '#5fd58d', bg: '#1f3a2b', text: '#86e3ab' },
   warn: { main: '#e0a040', bg: '#40321c', text: '#f3c27a' },
   bad: { bg: '#482729', text: '#ffb0b0' },
-  series: { first: '#eae5d9', second: '#2aa765', third: '#c9801c' },
+  series: { first: '#5b8def', second: '#2aa765', third: '#c9801c' },
   status: {
     Saved: '#22a3c3',
     Applied: '#5b8def',
@@ -164,9 +167,9 @@ declare module '@mui/material/styles' {
   interface PaletteOptions extends ExtraColors {}
 }
 
-const paletteOf = ({ page, line, ink, ink2, accent, accentHover, onAccent, late, ...extra }: Tokens) => ({
+const paletteOf = ({ page, line, ink, ink2, accent, accentHover, onAccent, late, onLate, ...extra }: Tokens) => ({
   primary: { main: accent, dark: accentHover, contrastText: onAccent },
-  error: { main: late, contrastText: onAccent },
+  error: { main: late, contrastText: onLate },
   background: { default: page, paper: extra.card },
   text: { primary: ink, secondary: ink2 },
   divider: line,

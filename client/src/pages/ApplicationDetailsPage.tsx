@@ -279,7 +279,7 @@ function Documents({ application: a, onChanged }: Props) {
         </Button>
       )}
       <Typography variant="body2" sx={{ mt: 2, color: 'muted' }}>
-        CV names come from <Link component={RouterLink} to="/settings#cv-versions" underline="always">Settings</Link>.
+        CV names come from <Link component={RouterLink} to="/settings#cv-versions" underline="always" sx={{ color: 'tint.text' }}>Settings</Link>.
       </Typography>
       {changing && data && <CvDialog application={a} cvVersions={data} onClose={() => setChanging(false)} onChanged={onChanged} />}
     </>

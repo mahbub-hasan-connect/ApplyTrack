@@ -72,7 +72,13 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 
 /** An icon on a pale rounded square. */
 export const IconTile = ({ name, size = 36, quiet }: { name: IconName; size?: number; /** Grey-blue instead of blue. */ quiet?: boolean }) => (
-  <Box component="span" sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: '10px', color: quiet ? 'text.secondary' : 'primary.main', bgcolor: quiet ? 'raise' : 'tint.bg' }}>
+  <Box
+    component="span"
+    sx={[
+      { display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: '10px', color: quiet ? 'text.secondary' : 'primary.main', bgcolor: quiet ? 'raise' : 'tint.bg' },
+      (theme) => (quiet ? {} : theme.applyStyles('dark', { color: 'tint.text' })),
+    ]}
+  >
     <Icon name={name} size={18} />
   </Box>
 )
