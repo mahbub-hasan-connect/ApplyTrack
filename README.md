@@ -89,14 +89,30 @@ Add `-SecondOffer -MoreSamples` for 27 made-up applications in every status, wit
 dotnet test
 ```
 
-158 tests: 123 unit and 35 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
+162 tests: 123 unit and 39 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
 the end. Set `APPLYTRACK_TEST_DB` to use another server; the database name must end in `TestDb`.
 
 For the client, in `client`: `npm run build` and `npm run lint`.
 
+## Put it on a server
+
+`powershell -ExecutionPolicy Bypass -File .\publish.ps1` builds the API and the website into one folder, `publish`.
+The host needs .NET 10 and SQL Server. Give the server these settings, as environment variables or in an
+`appsettings.Production.json` that never goes into git:
+
+| Setting | Value |
+| --- | --- |
+| `ConnectionStrings__Default` | the database of the host |
+| `Jwt__Key` | a new random text of 32 characters or more, not the one from your computer |
+| `Database__MigrateOnStart` | `true`, so the app creates and updates its own tables |
+| `RequireHttps` | leave it out. Only `false` while the host has no certificate yet |
+
+Sign-in is limited to 10 attempts a minute and sign-up to 10 accounts an hour from one address. Five wrong passwords lock
+an account for 15 minutes. Swagger and the demo account are not part of a public site.
+
 ## Not done yet
 
 - Installing it as an app on a phone or computer
-- Password reset by email, and changing the password
+- Reset of a forgotten password by email
 - Email or push reminders
 - It is not deployed; it runs on your own computer

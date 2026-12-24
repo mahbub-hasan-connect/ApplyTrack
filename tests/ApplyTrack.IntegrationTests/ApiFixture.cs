@@ -63,6 +63,9 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         // "Testing" (not Development), so the developer's own User Secrets are never read.
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("RequireHttps", "false");
+        builder.UseSetting("RateLimits:SignInPerMinute", "1000");
+        builder.UseSetting("RateLimits:SignUpPerHour", "1000");
         builder.UseSetting("Jwt:Key", $"{Guid.NewGuid():N}{Guid.NewGuid():N}");
     }
 

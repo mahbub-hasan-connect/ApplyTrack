@@ -1,12 +1,15 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using ApplyTrack.Api.ExceptionHandling;
+using ApplyTrack.Api.Extensions;
 using ApplyTrack.Api.OpenApi;
 using ApplyTrack.Application;
 using ApplyTrack.Infrastructure;
 using ApplyTrack.Infrastructure.Identity;
+using ApplyTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,7 +38,7 @@ var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<
 if (jwtSettings.Key.Length < 32)
 {
     throw new InvalidOperationException(
-        "Jwt:Key is missing or shorter than 32 characters. Add it to the API's User Secrets (see README).");
+        "Jwt:Key is missing or shorter than 32 characters. Add it to the API's User Secrets, or to the server's settings (see README).");
 }
 
 builder.Services
@@ -57,11 +60,32 @@ builder.Services
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
+builder.Services.AddAuthRateLimits(builder.Configuration);
+
+// A public site answers only over HTTPS. Set "RequireHttps" to false while a new host has no certificate yet.
+var requireHttps = !builder.Environment.IsDevelopment() && builder.Configuration.GetValue("RequireHttps", true);
+builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
+
 var app = builder.Build();
+
+// A small host has no way to run "dotnet ef", so the app can bring its own database up to date.
+if (app.Configuration.GetValue("Database:MigrateOnStart", false))
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
 
 // ---- HTTP pipeline (order matters) -------------------------------------------
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseSecurityHeaders();
+if (requireHttps)
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+app.UseWebsiteFiles();
 
 if (app.Environment.IsDevelopment())
 {
@@ -71,8 +95,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ApplyTrack API v1"));
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapWebsite();
 
 await app.RunAsync();

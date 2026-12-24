@@ -4,6 +4,7 @@ using ApplyTrack.Application.Features.Auth;
 using ApplyTrack.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ApplyTrack.Api.Controllers;
 
@@ -16,12 +17,14 @@ public sealed class AuthController(AuthService authService) : ControllerBase
     /// <summary>Creates an account and signs in.</summary>
     [HttpPost("signup")]
     [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimits.SignUp)]
     public async Task<ActionResult<AuthResponse>> SignUp(SignUpRequest request) =>
         Ok(await authService.SignUpAsync(request));
 
     /// <summary>Signs in. Every failure gives the same message, so it does not reveal which emails exist.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimits.SignIn)]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
     {
         var response = await authService.LoginAsync(request);
