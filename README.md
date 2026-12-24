@@ -1,5 +1,7 @@
 # ApplyTrack
 
+**Live:** https://applytrack.runasp.net
+
 A private job application tracker. It keeps every job you save or apply for in one place, and shows what to do today:
 follow-ups, interviews, deadlines and offers to answer.
 
@@ -118,4 +120,3 @@ an account for 15 minutes. Swagger and the demo account are not part of a public
 - Installing it as an app on a phone or computer
 - Reset of a forgotten password by email
 - Email or push reminders
-- It is not deployed; it runs on your own computer
