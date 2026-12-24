@@ -362,12 +362,12 @@ function Appearance() {
 /** A tiny page. Its colours are fixed, because it shows a theme that may not be the chosen one. */
 const ThemePicture = ({ value }: { value: 'light' | 'dark' | 'system' }) => (
   <svg viewBox="0 0 120 60" width="100%" aria-hidden="true" style={{ display: 'block', borderRadius: 7 }}>
-    <rect width="120" height="60" fill={value === 'dark' ? '#161e33' : '#f7f9fe'} />
-    <rect width="28" height="60" fill={value === 'dark' ? '#0b111f' : '#e4eafa'} />
-    {value === 'system' && <rect x="60" width="60" height="60" fill="#161e33" />}
-    <rect x="37" y="9" width="44" height="7" rx="3.5" fill="#2563eb" />
-    <rect x="37" y="22" width="73" height="5" rx="2.5" fill={{ light: '#d2d9ea', dark: '#3a4564', system: '#8d98b5' }[value]} />
-    <rect x="37" y="33" width="54" height="5" rx="2.5" fill={{ light: '#d2d9ea', dark: '#3a4564', system: '#8d98b5' }[value]} />
+    <rect width="120" height="60" fill={value === 'dark' ? '#242424' : '#f7f9fe'} />
+    <rect width="28" height="60" fill={value === 'dark' ? '#171717' : '#e4eafa'} />
+    {value === 'system' && <rect x="60" width="60" height="60" fill="#242424" />}
+    <rect x="37" y="9" width="44" height="7" rx="3.5" fill={value === 'dark' ? '#eae5d9' : '#2563eb'} />
+    <rect x="37" y="22" width="73" height="5" rx="2.5" fill={{ light: '#d2d9ea', dark: '#4a4a4a', system: '#8d98b5' }[value]} />
+    <rect x="37" y="33" width="54" height="5" rx="2.5" fill={{ light: '#d2d9ea', dark: '#4a4a4a', system: '#8d98b5' }[value]} />
   </svg>
 )
 
