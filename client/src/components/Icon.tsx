@@ -20,8 +20,6 @@ const PATHS = {
   down: 'M7 10l5 5 5-5',
   right: 'M5 12h14M13 6l6 6-6 6',
   left: 'M19 12H5M11 6l-6 6 6 6',
-  bolt: 'M13.5 3L5 13.5h6L10.5 21 19 10.5h-6z',
-  bars: 'M5 14.5h2.5a.5.5 0 0 1 .5.5v4.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V15a.5.5 0 0 1 .5-.5M10.75 9.5h2.5a.5.5 0 0 1 .5.5v9.5a.5.5 0 0 1-.5.5h-2.5a.5.5 0 0 1-.5-.5V10a.5.5 0 0 1 .5-.5M16.5 4H19a.5.5 0 0 1 .5.5v15a.5.5 0 0 1-.5.5h-2.5a.5.5 0 0 1-.5-.5v-15a.5.5 0 0 1 .5-.5',
   menu: 'M4 7h16M4 12h16M4 17h16',
   bell: 'M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4M12 5V3.5',
   eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
@@ -50,6 +48,8 @@ const PATHS = {
   note: 'M5 4h14v10l-5 6H5zM14 20v-6h5M8.5 8.5h7M8.5 12h4',
   monitor: 'M4 5h16v11H4zM12 16v4M8.5 20h7',
   file: 'M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12.5h6M9 16h6',
+  sheet: 'M6 3.5h8l4 4V20.5H6zM14 3.5v4h4M9 12.5h1M14 12.5h1M9 16h1M14 16h1',
+  lock: 'M5.5 10.5h13a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-7a1.5 1.5 0 0 1 1.5-1.5M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5M12 15.5h.01',
   mail: 'M4 6h16v12.5H4zM4 7l8 6.5L20 7',
   undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3',
 } as const
@@ -74,12 +74,5 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 export const IconTile = ({ name, size = 36, quiet }: { name: IconName; size?: number; /** Grey-blue instead of blue. */ quiet?: boolean }) => (
   <Box component="span" sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: '10px', color: quiet ? 'text.secondary' : 'primary.main', bgcolor: quiet ? 'raise' : 'tint.bg' }}>
     <Icon name={name} size={18} />
-  </Box>
-)
-
-/** An icon on a pale circle of its own colour. */
-export const IconCircle = ({ name, size = 44, color = 'primary.main' }: { name: IconName; size?: number; color?: string }) => (
-  <Box component="span" sx={{ position: 'relative', display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, color, '&::before': { content: '""', position: 'absolute', inset: 0, borderRadius: '50%', bgcolor: 'currentColor', opacity: 0.12 } }}>
-    <Icon name={name} size={Math.round(size * 0.5)} />
   </Box>
 )

@@ -28,10 +28,10 @@ export function DashboardPage() {
 }
 
 /** "Thursday, 24 December. Keep going and stay ahead." */
-export const subtitle = () => `${formatLongDay(today())}. Keep going and stay ahead.`
+const subtitle = () => `${formatLongDay(today())}. Keep going and stay ahead.`
 
 /** The dashboard with its data. The home page shows it too, with example data. */
-export function Overview({ data }: { data: Dashboard }) {
+function Overview({ data }: { data: Dashboard }) {
   const { total, active, metrics, toDo, weeks, statuses } = data
   const thisWeek = weeks[weeks.length - 1]
   if (total === 0) return <Start />

@@ -5,12 +5,13 @@ import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { DashboardPreview } from '../components/DashboardPreview'
-import { Icon, IconCircle, type IconName } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { Logo } from '../components/Logo'
-import { cardSx, PublicFrame } from '../components/PublicFrame'
+import { ThemeButton } from '../components/Page'
+import { PublicFrame } from '../components/PublicFrame'
+import { addDays, formatDayMonth, formatDayName, today } from '../format'
 
 const SECTIONS = [
   ['home', 'Home'],
@@ -19,55 +20,81 @@ const SECTIONS = [
   ['faq', 'FAQ'],
 ] as const
 
+/** A day near today, so the examples never get old. */
+const day = (offset: number) => formatDayMonth(addDays(today(), offset))
+const weekday = (offset: number) => `${formatDayName(addDays(today(), offset)).slice(0, 3)}, ${day(offset)}`
+
+/** The stops of the track. `y` is the height of the line there, in the 1280 x 230 drawing of TrackLine. */
+const stops = () => [
+  { name: 'Saved', when: day(-22), text: 'Job link and salary kept', x: 150, y: 196 },
+  { name: 'Applied', when: day(-19), text: 'Sent with the backend CV', x: 395, y: 176 },
+  { name: 'Assessment', when: day(-12), text: 'Take-home API task', x: 640, y: 142 },
+  { name: 'Interview', when: 'Today, 11:00 AM', text: 'Read up on SQL indexes', x: 885, y: 98 },
+  { name: 'Offer', when: 'Next stop', x: 1130, y: 48 },
+]
+const NOW = 3
+
+const examples = () => [
+  ['Today', 'Interview with Ruposhi Tech', 'Backend Developer, 11:00 AM'],
+  [weekday(4), 'Apply to Mohona Digital', 'Junior .NET Developer, last day'],
+  [weekday(5), 'Answer Megh Interactive', 'Frontend Engineer, offer of ৳52,000'],
+]
+
 const FEATURES: [icon: IconName, title: string, text: string][] = [
-  ['bolt', 'Clear Status Tracking', 'See the status of every application at a glance.'],
-  ['bars', 'Insightful Analytics', 'See your application trends and boost your strategy.'],
-  ['bell', 'Smart Reminders', 'Never forget an interview or follow-up again.'],
-  ['shield', 'Your Data, Your Control', 'Your information is private to your account.'],
+  ['undo', 'Move it, or move it back', 'Drag a job to its next step. If you slip, undo it.'],
+  ['sheet', 'Take your data with you', 'Export your list to Excel or CSV whenever you like.'],
+  ['lock', 'Only you can see it', 'Your applications stay private to your account.'],
 ]
 
 const STEPS = [
-  ['Add a job', 'Save one you want to apply for, or one you already sent. Keep the link, salary, notes and CV version with it.'],
-  ['Move it along', 'Heard back? Move its card to the next status. Every change stays on a timeline with its date.'],
-  ['See what to do', 'The dashboard lists what is late, what is today and what comes in the next 7 days.'],
+  ['Add a job', 'Save one you want to apply for, or one you already sent. Company and role are enough to start.'],
+  ['Move it along', 'Heard back? Move it to the next status. Every change stays on a timeline with its date.'],
+  ['See what to do', 'Your list shows what is late, what is today and what comes in the next 7 days.'],
 ]
 
 const QUESTIONS = [
   ['Is it free?', 'Yes. There is nothing to pay.'],
-  ['Does it update the status by itself?', 'No. You move an application when you hear back from the company. A wrong move can be undone.'],
-  ['Does it send reminders by email?', 'No. Reminders show on the dashboard when you open ApplyTrack.'],
   ['Who can see my applications?', 'They belong to your account. Other users cannot open them.'],
-  ['Can I take my data out?', 'Yes. You can download your list of applications as an Excel or CSV file.'],
+  ['Does it update the status by itself?', 'No. You move an application when you hear back from the company.'],
+  ['Can I take my data out?', 'Yes. Download your list as an Excel or CSV file.'],
+  ['Does it send reminders by email?', 'No. Reminders show when you open ApplyTrack.'],
   ['Does it work on a phone?', 'Yes. Every page fits a phone screen.'],
 ]
 
-const width = { width: '100%', maxWidth: 1458, mx: 'auto', px: { xs: 2.5, md: 5 } } as const
+const width = { width: '100%', maxWidth: 1160, mx: 'auto', px: { xs: 2.5, md: 5 } } as const
+const twoColumns = { display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 400px) minmax(0, 1fr)' }, gap: { xs: 4, md: 6, lg: 11 } } as const
+const h2 = { fontSize: { xs: 28, md: 34 }, lineHeight: 1.12, fontWeight: 600, letterSpacing: '-0.022em', textWrap: 'balance' } as const
+const h3 = { fontSize: 18, lineHeight: 1.35, fontWeight: 600, letterSpacing: '-0.008em' } as const
+const text = { fontSize: 16, lineHeight: 1.55, color: 'text.secondary', textWrap: 'pretty' } as const
+const bigButton = { height: 48, px: 3, fontSize: 16 } as const
+/** On a laptop with little height, the first screen moves closer together so the whole track is visible. */
+const SHORT = '@media (min-width: 900px) and (max-height: 660px)'
 
 /** The public first page, for visitors who are not signed in. */
 export function HomePage() {
   useEffect(() => {
-    document.title = 'ApplyTrack · Track every job in one place'
+    document.title = 'ApplyTrack · Stay on track, all the way to the offer'
   }, [])
 
   return (
     <PublicFrame>
-      <GlobalStyles styles={{ '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } }, '[id]': { scrollMarginTop: 104 } }} />
+      <GlobalStyles styles={{ '@media (prefers-reduced-motion: no-preference)': { html: { scrollBehavior: 'smooth' } }, '[id]': { scrollMarginTop: 72 } }} />
       <Header />
       <main>
         <Hero />
         <Features />
-        <Banner />
         <About />
         <Questions />
-      </main>
-      <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider' }}>
-        <Box sx={{ ...width, py: 4, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-          <Logo />
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            A private job application tracker
-          </Typography>
+        <Box sx={{ bgcolor: 'raise', py: { xs: 5, md: 7.5 } }}>
+          <Box sx={{ ...width, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+            <Typography component="h2" sx={h2}>
+              Put your next application on track.
+            </Typography>
+            <StartButton />
+          </Box>
         </Box>
-      </Box>
+      </main>
+      <Footer />
     </PublicFrame>
   )
 }
@@ -96,21 +123,10 @@ function Header() {
   const current = useCurrentSection()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
-    <Box
-      component="header"
-      sx={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 'appBar',
-        borderBottom: 1,
-        borderColor: 'divider',
-        bgcolor: 'color-mix(in srgb, var(--mui-palette-background-default) 82%, transparent)',
-        backdropFilter: 'blur(12px)',
-      }}
-    >
-      <Box sx={{ ...width, height: { xs: 68, md: 94 }, display: 'grid', gridTemplateColumns: { xs: '1fr auto', md: '1fr auto 1fr' }, alignItems: 'center', gap: 2 }}>
-        <Logo large />
-        <Box component="nav" aria-label="Main" sx={{ display: { xs: 'none', md: 'flex' }, gap: 4.5 }}>
+    <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 'appBar', bgcolor: 'color-mix(in srgb, var(--mui-palette-background-default) 88%, transparent)', backdropFilter: 'blur(12px)' }}>
+      <Box sx={{ ...width, height: { xs: 64, md: 76 }, [SHORT]: { height: 64 }, display: 'grid', gridTemplateColumns: { xs: '1fr auto', md: '1fr auto 1fr' }, alignItems: 'center', gap: 1 }}>
+        <Logo size={19} />
+        <Box component="nav" aria-label="Main" sx={{ display: { xs: 'none', md: 'flex' }, gap: 4.75 }}>
           {SECTIONS.map(([id, label]) => (
             <Box
               key={id}
@@ -118,24 +134,23 @@ function Header() {
               href={`#${id}`}
               aria-current={id === current ? 'location' : undefined}
               sx={{
-                px: 0.75,
-                py: 1.5,
-                fontSize: 18,
-                fontWeight: 500,
+                py: 1,
+                fontSize: 15,
                 color: 'text.secondary',
                 textDecoration: 'none',
                 borderBottom: '2px solid transparent',
-                '&:hover': { color: 'primary.main' },
-                '&[aria-current]': { color: 'primary.main', borderColor: 'primary.main' },
+                '&:hover': { color: 'tint.text' },
+                '&[aria-current]': { color: 'tint.text', fontWeight: 600, borderColor: 'tint.text' },
               }}
             >
               {label}
             </Box>
           ))}
         </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-          <Button component={Link} to="/signin" variant="outlined" color="inherit" startIcon={<Icon name="account" size={20} />} sx={{ height: { xs: 44, md: 48 }, borderColor: 'field', bgcolor: 'background.default', fontSize: { md: 16 } }}>
-            Sign In
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: { xs: 0.75, md: 1.75 } }}>
+          <ThemeButton />
+          <Button component={Link} to="/signin" variant="outlined" color="inherit" sx={{ height: { xs: 44, md: 40 }, px: { xs: 1.75, md: 2.5 }, borderWidth: 1.5, borderColor: 'var(--quiet-line)', bgcolor: 'transparent', fontSize: 15 }}>
+            Sign in
           </Button>
           <IconButton aria-label="Menu" aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(e) => setAnchor(e.currentTarget)} sx={{ display: { md: 'none' }, mr: -1.5 }}>
             <Icon name="menu" size={22} />
@@ -153,148 +168,221 @@ function Header() {
   )
 }
 
-const bigButton = { height: 56, px: 4, fontSize: 19 } as const
+const StartButton = () => (
+  <Button component={Link} to="/signup" variant="contained" sx={bigButton}>
+    Start tracking free
+  </Button>
+)
 
 const Hero = () => (
-  <Box component="section" id="home" sx={{ ...width, pt: { xs: 5, md: 8 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1.02fr)' }, gap: { xs: 6, lg: 4 }, alignItems: 'center' }}>
-    <div>
-      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25, height: 42, px: 2.25, borderRadius: 99, bgcolor: 'raise', color: 'primary.main', fontSize: { xs: 15, md: 17 }, fontWeight: 600 }}>
-        <Icon name="bars" size={22} />
-        Track. Organize. Get Hired.
+  <Box component="section" id="home" sx={{ overflow: 'hidden', pt: { xs: 4, md: 4 }, [SHORT]: { pt: 1.5 } }}>
+    <Box sx={{ ...width, textAlign: 'center' }}>
+      <Typography component="h1" sx={{ fontSize: { xs: 36, sm: 44, lg: 54 }, lineHeight: 1.12, fontWeight: 600, letterSpacing: '-0.022em', textWrap: 'balance', [SHORT]: { fontSize: 46 } }}>
+        Stay on track, all the way to the offer.
+      </Typography>
+      <Typography sx={{ ...text, maxWidth: 600, mx: 'auto', mt: 2, mb: 3.25, fontSize: { xs: 17, md: 19 }, [SHORT]: { mt: 1.25, mb: 2.25, fontSize: 18, lineHeight: 1.45 } }}>
+        Save a job once, then follow it through every step. ApplyTrack shows where you stand and what comes next.
+      </Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
+        <Button href="#about" variant="outlined" color="inherit" sx={{ ...bigButton, borderWidth: 1.5, borderColor: 'var(--quiet-line)', bgcolor: 'transparent' }}>
+          See how it works
+        </Button>
+        <StartButton />
       </Box>
-      <Typography component="h1" sx={{ mt: 2.5, fontSize: { xs: 40, sm: 56, md: 72, xl: 80 }, lineHeight: 0.98, fontWeight: 700, letterSpacing: '-0.03em' }}>
-        Track Every Job.
-        <Box component="span" sx={{ display: 'block', color: 'primary.main' }}>
-          In One Place.
+    </Box>
+    <Track />
+  </Box>
+)
+
+/** An example application on its way. A rising line on wide screens, a line from top to bottom on a phone. */
+const Track = () => (
+  <Box
+    sx={{
+      '--rise': 1,
+      position: 'relative',
+      width: { xs: 'fit-content', md: 'auto' },
+      mx: { xs: 'auto', md: 0 },
+      pt: { xs: 5, md: 0 },
+      pb: { xs: 3, md: 0 },
+      height: { md: 'calc(196px * var(--rise) + 116px)' },
+      [SHORT]: { '--rise': 0.8 },
+    }}
+  >
+    <TrackLine />
+    <Box component="ol" aria-label="Example of an application on its way" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      {stops().map(({ name, when, text: note, x, y }, index) => (
+        <Box
+          component="li"
+          key={name}
+          sx={{
+            position: { xs: 'relative', md: 'absolute' },
+            left: { md: `${x / 12.8}%` },
+            top: { md: `calc(${y}px * var(--rise) + 26px)` },
+            transform: { md: 'translateX(-50%)' },
+            width: { md: 'min(210px, 18.5vw)' },
+            pl: { xs: 5.5, md: 0 },
+            pb: { xs: 3, md: 0 },
+            textAlign: { md: 'center' },
+            fontSize: 14.5,
+            lineHeight: 1.45,
+            color: 'text.secondary',
+            // The line between two stops on a phone.
+            '&:not(:last-child)::before': { content: '""', display: { md: 'none' }, position: 'absolute', left: 16, top: 12, bottom: -12, borderLeft: index < NOW ? '3.5px solid' : '3.5px dotted', borderColor: index < NOW ? 'primary.main' : 'var(--quiet-line)' },
+          }}
+        >
+          <Box
+            aria-hidden="true"
+            sx={{
+              position: 'absolute',
+              left: { xs: 8, md: 'calc(50% - 9.5px)' },
+              top: { xs: 3, md: -35.5 },
+              width: 19,
+              height: 19,
+              border: 3,
+              borderRadius: '50%',
+              borderColor: index > NOW ? 'var(--quiet-line)' : 'primary.main',
+              bgcolor: index < NOW ? 'primary.main' : 'background.default',
+              boxShadow: index === NOW ? '0 0 0 8.5px var(--mui-palette-tint-bg)' : 'none',
+            }}
+          />
+          <Box sx={{ fontSize: 17, fontWeight: 600, color: index < NOW ? 'text.primary' : index === NOW ? 'tint.text' : 'text.secondary' }}>{name}</Box>
+          <Box sx={index === NOW ? { fontWeight: 600, color: 'tint.text' } : undefined}>{when}</Box>
+          {note}
         </Box>
-      </Typography>
-      <Typography sx={{ mt: 2.5, maxWidth: 620, fontSize: { xs: 18, md: 24 }, lineHeight: 1.25, color: 'text.secondary' }}>
-        Keep track of all your job applications, monitor status, and never miss an opportunity again.
-      </Typography>
-      <Box sx={{ mt: 4, display: 'flex', flexWrap: 'wrap', gap: '12px 24px' }}>
-        <Button component={Link} to="/signup" variant="contained" endIcon={<Icon name="right" size={20} />} sx={bigButton}>
-          Get Started Free
-        </Button>
-        <Button href="#about" color="inherit" sx={{ height: 56, pl: 0.5, pr: 2, gap: 1.75, fontSize: 19 }}>
-          <Box component="span" sx={{ display: 'grid', placeItems: 'center', width: 48, height: 48, border: 2, borderColor: 'divider', borderRadius: '50%', color: 'primary.main' }}>
-            <Icon name="down" size={24} />
-          </Box>
-          See How It Works
-        </Button>
-      </Box>
-    </div>
-    <DashboardPreview />
+      ))}
+    </Box>
+  </Box>
+)
+
+/** The line is stretched to the width of the window; the stops sit at the same share of the width. */
+const TrackLine = () => (
+  <Box
+    component="svg"
+    viewBox="0 0 1280 230"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+    sx={{ display: { xs: 'none', md: 'block' }, position: 'absolute', inset: 0, width: '100%', height: 'calc(230px * var(--rise))', fill: 'none', strokeWidth: 3.5, '& path': { vectorEffect: 'non-scaling-stroke' } }}
+  >
+    <Box component="path" d="M-20 202C56.5 200.5 73.5 200.6 150 196C260 189.4 285 188.1 395 176C505 163.9 530 160.2 640 142C750 123.8 775 120 885 98" sx={{ stroke: 'var(--mui-palette-primary-main)' }} />
+    <Box component="path" d="M885 98C995 76 1020 70 1130 48C1206.5 32.7 1223.5 27.8 1300 14" sx={{ stroke: 'var(--quiet-line)', strokeDasharray: '2 11', strokeLinecap: 'round' }} />
+  </Box>
+)
+
+/** A part of the page on the second background. */
+const Band = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => (
+  <Box component="section" id={id} aria-label={label} sx={{ bgcolor: 'side', borderTop: 1, borderColor: 'divider', py: { xs: 7, md: 11 } }}>
+    <Box sx={width}>{children}</Box>
   </Box>
 )
 
 const Features = () => (
-  <Box component="section" id="features" aria-label="Features" sx={{ ...width, mt: { xs: 6, md: 5.5 } }}>
-    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 2, md: 3 } }}>
-      {FEATURES.map(([icon, title, text]) => (
-        <Box component="li" key={title} sx={{ ...cardSx, px: 3.75, pt: 2, pb: 2 }}>
-          <IconCircle name={icon} size={64} />
-          <Typography component="h2" sx={{ mt: 1.25, fontSize: 22, lineHeight: '26px', fontWeight: 700, letterSpacing: '-0.01em' }}>
+  <Band id="features" label="Features">
+    <Box sx={{ ...twoColumns, alignItems: 'center' }}>
+      <div>
+        <Typography component="h2" sx={h2}>
+          Open it and know what to do.
+        </Typography>
+        <Typography sx={{ ...text, mt: 2, fontSize: 17 }}>Interviews, follow-ups, deadlines and offer answers sit in one short list, with the nearest first.</Typography>
+      </div>
+      <Box component="ul" aria-label="Example of the list" sx={{ m: 0, px: { xs: 2.5, md: 3.5 }, py: 1.25, listStyle: 'none', bgcolor: 'card', border: 1, borderColor: 'divider', borderRadius: '18px' }}>
+        {examples().map(([when, title, note], index) => (
+          <Box component="li" key={title} sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '128px minmax(0, 1fr)' }, py: 2.125, lineHeight: 1.55, '& + &': { borderTop: 1, borderColor: 'divider' } }}>
+            <Box sx={{ fontSize: 15, fontWeight: 600, color: index === 0 ? 'tint.text' : 'text.primary' }}>{when}</Box>
+            <div>
+              <Box sx={{ fontSize: 16, fontWeight: 600 }}>{title}</Box>
+              <Box sx={{ fontSize: 15, color: 'text.secondary' }}>{note}</Box>
+            </div>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+    <Box sx={{ mt: { xs: 6, md: 11 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 4, md: 7 } }}>
+      {FEATURES.map(([icon, title, note]) => (
+        <div key={title}>
+          <Box sx={{ mb: 1.5, color: 'primary.main' }}>
+            <Icon name={icon} size={26} />
+          </Box>
+          <Typography component="h3" sx={h3}>
             {title}
           </Typography>
-          <Typography sx={{ mt: 0.75, fontSize: 18, lineHeight: '23px', color: 'text.secondary' }}>{text}</Typography>
-        </Box>
+          <Typography sx={{ ...text, mt: 0.75 }}>{note}</Typography>
+        </div>
       ))}
     </Box>
-  </Box>
+  </Band>
 )
-
-const Banner = () => (
-  <Box sx={{ ...width, maxWidth: 1536, mt: { xs: 5, md: 5.5 } }}>
-    <Box
-      component="section"
-      aria-labelledby="banner-title"
-      sx={{
-        position: 'relative',
-        overflow: 'hidden',
-        borderRadius: '28px',
-        bgcolor: 'raise',
-        px: { xs: 3, md: 5 },
-        py: { xs: 4, md: 5 },
-        display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '180px minmax(0, 1fr) auto' },
-        alignItems: 'center',
-        gap: 3,
-        textAlign: { md: 'center' },
-      }}
-    >
-      <PaperPlane />
-      <div>
-        <Typography id="banner-title" component="h2" sx={{ fontSize: { xs: 25, md: 31 }, lineHeight: 1.25, fontWeight: 700, letterSpacing: '-0.02em' }}>
-          Take Control of Your Career Journey
-        </Typography>
-        <Typography sx={{ mt: 1, fontSize: { xs: 18, md: 20 }, lineHeight: '26px', color: 'text.secondary' }}>Stay organized from your first application to the final offer.</Typography>
-      </div>
-      <Button component={Link} to="/signup" variant="contained" endIcon={<Icon name="right" />} sx={{ justifySelf: { xs: 'start', md: 'end' }, height: 52, px: 3 }}>
-        Start Tracking Now
-      </Button>
-    </Box>
-  </Box>
-)
-
-const PaperPlane = () => (
-  <Box component="svg" viewBox="0 0 200 110" aria-hidden="true" sx={{ width: 180, height: 99, my: -2, fill: 'none', stroke: 'primary.main', color: 'primary.main', strokeWidth: 1.5, strokeLinejoin: 'round', '& *': { stroke: 'currentColor' } }}>
-    <path d="M4 106C20 62 60 60 84 66s34-2 44-10" strokeDasharray="6 6" strokeLinecap="round" />
-    <g fill="currentColor" fillOpacity="0.14">
-      <path d="M110 30 192 4 134 48z" />
-      <path d="M134 48 192 4 160 66z" />
-      <path d="M134 48 133 68 145 56z" />
-    </g>
-  </Box>
-)
-
-const sectionTitle = { fontSize: { xs: 30, md: 40 }, lineHeight: 1.2, fontWeight: 700, letterSpacing: '-0.025em' } as const
 
 const About = () => (
-  <Box component="section" id="about" aria-labelledby="about-title" sx={{ ...width, pt: { xs: 9, md: 13 } }}>
-    <Typography id="about-title" component="h2" sx={sectionTitle}>
-      How It Works
-    </Typography>
-    <Typography sx={{ mt: 2, maxWidth: 680, fontSize: 18, lineHeight: '28px', color: 'text.secondary' }}>
-      ApplyTrack is a private tracker for your job search. It replaces the spreadsheet, the notes and the saved links with one list that tells you what comes next.
-    </Typography>
-    <Box component="ol" sx={{ m: 0, mt: 5, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' }, gap: { xs: 4, md: 5 } }}>
-      {STEPS.map(([title, text], index) => (
-        <li key={title}>
-          <Box aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: '50%', bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: 18, fontWeight: 700 }}>
-            {index + 1}
+  <Box component="section" id="about" aria-labelledby="about-title" sx={{ borderTop: 1, borderColor: 'divider', py: { xs: 7, md: 11 } }}>
+    <Box sx={{ ...width, ...twoColumns }}>
+      <div>
+        <Typography id="about-title" component="h2" sx={h2}>
+          About ApplyTrack
+        </Typography>
+        <Typography sx={{ ...text, mt: 2, fontSize: 17 }}>A private tracker for your job search. It replaces the spreadsheet, the notes and the saved links with one list that tells you what comes next.</Typography>
+      </div>
+      <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 3.75 }}>
+        {STEPS.map(([title, note], index) => (
+          <Box component="li" key={title} sx={{ display: 'grid', gridTemplateColumns: '36px minmax(0, 1fr)', gap: 2.5 }}>
+            <Box aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: '50%', bgcolor: 'tint.bg', color: 'tint.text', fontSize: 16, fontWeight: 600 }}>
+              {index + 1}
+            </Box>
+            <div>
+              <Typography component="h3" sx={{ ...h3, pt: 0.625 }}>
+                {title}
+              </Typography>
+              <Typography sx={{ ...text, mt: 0.375 }}>{note}</Typography>
+            </div>
           </Box>
-          <Typography component="h3" sx={{ mt: 2, fontSize: 20, lineHeight: '26px', fontWeight: 700 }}>
-            {title}
-          </Typography>
-          <Typography sx={{ mt: 1, fontSize: 16, lineHeight: '25px', color: 'text.secondary' }}>{text}</Typography>
-        </li>
-      ))}
+        ))}
+      </Box>
     </Box>
   </Box>
 )
 
 const Questions = () => (
-  <Box component="section" id="faq" aria-labelledby="faq-title" sx={{ ...width, py: { xs: 9, md: 13 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 2fr)' }, gap: { xs: 4, md: 6 }, alignItems: 'start' }}>
-    <Typography id="faq-title" component="h2" sx={sectionTitle}>
+  <Band id="faq" label="Questions">
+    <Typography component="h2" sx={h2}>
       Questions
     </Typography>
-    <Box sx={{ ...cardSx, px: 3, py: 1 }}>
+    <Box component="dl" sx={{ m: 0, mt: 4.5, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: { xs: 3.5, md: '32px 90px' } }}>
       {QUESTIONS.map(([question, answer]) => (
-        <Box
-          component="details"
-          key={question}
-          sx={{ '& + &': { borderTop: 1, borderColor: 'divider' }, '&[open] summary svg': { transform: 'rotate(180deg)' } }}
-        >
-          <Box
-            component="summary"
-            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minHeight: 60, py: 1.5, fontSize: 17, lineHeight: '24px', fontWeight: 600, cursor: 'pointer', listStyle: 'none', borderRadius: 1, '&::-webkit-details-marker': { display: 'none' }, '& svg': { color: 'primary.main' } }}
-          >
+        <div key={question}>
+          <Box component="dt" sx={h3}>
             {question}
-            <Icon name="down" size={22} />
           </Box>
-          <Typography sx={{ pb: 2.5, pr: 5, fontSize: 16, lineHeight: '24px', color: 'text.secondary' }}>{answer}</Typography>
-        </Box>
+          <Box component="dd" sx={{ ...text, m: 0, mt: 0.5 }}>
+            {answer}
+          </Box>
+        </div>
       ))}
     </Box>
+  </Band>
+)
+
+const Footer = () => (
+  <Box component="footer" sx={{ ...width, py: 3.5, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr auto 1fr' }, alignItems: 'center', gap: 2, fontSize: 14, color: 'text.secondary' }}>
+    <Logo />
+    <span>A private job application tracker</span>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: { md: 'flex-end' }, columnGap: 1 }}>
+      Developed by
+      <Box
+        component="a"
+        href="https://github.com/mahbub-hasan-connect"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Mahbub Hasan on GitHub"
+        sx={{ display: 'flex', alignItems: 'center', gap: 0.875, py: 1, color: 'tint.text', fontWeight: 600, textDecoration: 'underline', textDecorationThickness: 1, textUnderlineOffset: 4 }}
+      >
+        <GitHubMark />
+        Mahbub Hasan
+      </Box>
+    </Box>
   </Box>
+)
+
+const GitHubMark = () => (
+  <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8" />
+  </svg>
 )

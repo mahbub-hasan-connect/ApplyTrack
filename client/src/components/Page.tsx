@@ -87,13 +87,13 @@ export function Page({ title, subtitle, tabTitle, showAdd = true, back, tools, c
   )
 }
 
-/** The title with its line below, and the buttons on the right. The home page shows it too. */
-export const PageTop = ({ title, subtitle, start, actions, heading = 'h1' }: { title: string; start?: ReactNode; heading?: 'h1' | 'div'; subtitle?: ReactNode; actions: ReactNode }) => (
+/** The title with its line below, and the buttons on the right. */
+const PageTop = ({ title, subtitle, start, actions }: { title: string; start?: ReactNode; subtitle?: ReactNode; actions: ReactNode }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minWidth: 0 }}>
     <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
         {start}
-        <Typography variant="h1" component={heading}>
+        <Typography variant="h1">
           {title}
         </Typography>
       </Box>
@@ -108,7 +108,7 @@ export const PageTop = ({ title, subtitle, start, actions, heading = 'h1' }: { t
 )
 
 /** Two pale curves in the top right corner. */
-export function Curves() {
+function Curves() {
   const fade = useId()
   return (
     <Box aria-hidden="true" sx={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: -1, pointerEvents: 'none', color: 'glow', 'header > &': { zIndex: 0 } }}>
@@ -138,7 +138,7 @@ function BackButton({ to }: { to: string }) {
   )
 }
 
-function ThemeButton() {
+export function ThemeButton() {
   const { mode, systemMode, setMode } = useColorScheme()
   const isDark = (mode === 'system' ? systemMode : mode) === 'dark'
   return (

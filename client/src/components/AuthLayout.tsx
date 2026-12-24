@@ -35,14 +35,11 @@ export function AuthLayout({ title, text, children }: { title: string; text: str
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: { xs: 'center', md: 'flex-start' } }}>
           {/* "home" lets a person whose session ended still open the home page. */}
           <Box component={Link} to="/" state={{ home: true }} aria-label="ApplyTrack home" sx={{ textDecoration: 'none', borderRadius: 1 }}>
-            <Logo large />
+            <Logo size={28} />
           </Box>
           <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Typography sx={{ mt: 4, fontSize: 48, lineHeight: 1.05, fontWeight: 700, letterSpacing: '-0.03em' }}>
-              Track Every Job.
-              <Box component="span" sx={{ display: 'block', color: 'primary.main' }}>
-                In One Place.
-              </Box>
+            <Typography sx={{ mt: 4, fontSize: 44, lineHeight: 1.1, fontWeight: 600, letterSpacing: '-0.022em', textWrap: 'balance' }}>
+              Stay on track, all the way to the offer.
             </Typography>
             <Typography sx={{ mt: 2, fontSize: 19, lineHeight: 1.4, color: 'text.secondary' }}>{text}</Typography>
           </Box>
