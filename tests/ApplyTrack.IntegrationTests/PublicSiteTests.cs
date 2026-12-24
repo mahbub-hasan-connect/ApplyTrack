@@ -58,4 +58,21 @@ public sealed class PublicSiteTests(ApiFixture api)
         Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
     }
+
+    [Fact]
+    public async Task A_wrong_setting_is_named_on_a_page_without_its_value()
+    {
+        await using var broken = api.WithWebHostBuilder(builder => builder
+            .UseSetting("Jwt:Key", "short-secret")
+            .UseSetting("ConnectionStrings:Default", "\"Server=db;Password=hidden-word\""));
+
+        var response = await broken.CreateClient().GetAsync("/");
+        var page = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("Jwt__Key is shorter than 32 characters.", page, StringComparison.Ordinal);
+        Assert.Contains("ConnectionStrings__Default is not a valid", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("short-secret", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("hidden-word", page, StringComparison.Ordinal);
+    }
 }

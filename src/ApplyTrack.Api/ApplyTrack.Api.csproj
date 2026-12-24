@@ -5,6 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <!-- Lets "Manage User Secrets" store the connection string outside the repository. -->
     <UserSecretsId>applytrack-api-e7b9b72c-7de7-4c86-b1d8-4e004e177d88</UserSecretsId>
+    <!-- Small hosts give the app 256 MB. The workstation collector needs far less memory than the server one. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>

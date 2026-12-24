@@ -9,10 +9,16 @@ using ApplyTrack.Infrastructure.Identity;
 using ApplyTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// On a server, a wrong setting is shown on a page. During development the errors below say what to do.
+if (!builder.Environment.IsDevelopment() && StartupProblems.Find(builder.Configuration) is { Count: > 0 } problems)
+{
+    await StartupProblems.ShowAsync(args, problems);
+    return;
+}
 
 // ---- Services ----------------------------------------------------------------
 // Each layer registers its own services, so Program.cs stays short.
@@ -66,14 +72,16 @@ builder.Services.AddAuthRateLimits(builder.Configuration);
 var requireHttps = !builder.Environment.IsDevelopment() && builder.Configuration.GetValue("RequireHttps", true);
 builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
 
-var app = builder.Build();
-
 // A small host has no way to run "dotnet ef", so the app can bring its own database up to date.
-if (app.Configuration.GetValue("Database:MigrateOnStart", false))
+// This happens before the app is built: IIS accepts only one app in a process, and the page with the problem is one.
+if (builder.Configuration.GetValue("Database:MigrateOnStart", false)
+    && await DatabaseStartup.PrepareAsync(builder.Configuration.GetConnectionString(ApplyTrack.Infrastructure.DependencyInjection.ConnectionStringName)!) is { } problem)
 {
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    await StartupProblems.ShowAsync(args, [problem]);
+    return;
 }
+
+var app = builder.Build();
 
 // ---- HTTP pipeline (order matters) -------------------------------------------
 app.UseExceptionHandler();

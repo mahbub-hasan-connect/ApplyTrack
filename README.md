@@ -107,6 +107,9 @@ The host needs .NET 10 and SQL Server. Give the server these settings, as enviro
 | `Database__MigrateOnStart` | `true`, so the app creates and updates its own tables |
 | `RequireHttps` | leave it out. Only `false` while the host has no certificate yet |
 
+If a setting is missing or wrong, or the database does not answer at the start, every address shows a page that says
+what to correct. The start log is in the `logs` folder of the site.
+
 Sign-in is limited to 10 attempts a minute and sign-up to 10 accounts an hour from one address. Five wrong passwords lock
 an account for 15 minutes. Swagger and the demo account are not part of a public site.
 

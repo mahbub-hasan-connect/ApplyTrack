@@ -32,4 +32,10 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 # The settings for development are not for a public server.
 Remove-Item (Join-Path $output 'appsettings.Development.json') -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $root 'client\dist') (Join-Path $output 'wwwroot') -Recurse
+
+# Keep what the app writes while it starts in the "logs" folder, which is outside wwwroot and so not public.
+$webConfig = Join-Path $output 'web.config'
+(Get-Content $webConfig -Raw).Replace('stdoutLogEnabled="false"', 'stdoutLogEnabled="true"') | Set-Content $webConfig -Encoding utf8
+$logs = New-Item -ItemType Directory -Force (Join-Path $output 'logs')
+Set-Content (Join-Path $logs 'readme.txt') 'The app writes its start log here.'
 Write-Host "Ready: $output" -ForegroundColor Green
