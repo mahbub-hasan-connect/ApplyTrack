@@ -6,7 +6,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { boardApi, interviewsApi } from '../api/endpoints'
-import type { Interview } from '../api/types'
+import type { BoardCard, Interview } from '../api/types'
 import { Icon } from '../components/Icon'
 import { InterviewMenu, MainButton, PrepButton, canComplete, roundAndRole, useInterviewActions, type InterviewActions } from '../components/interviewActions'
 import { InterviewCalendar, Place, WithIcon, dayOf } from '../components/InterviewCalendar'
@@ -35,6 +35,8 @@ async function load() {
   const cards = columns.flatMap((column) => column.cards)
   return {
     interviews,
+    // Moved to Interview on the board, but no interview was entered.
+    undated: cards.filter((card) => card.status === 'Interview' && !interviews.some((i) => i.applicationId === card.id && i.status !== 'Cancelled')),
     choices: cards.filter((card) => ['Applied', 'Assessment', 'Interview', 'Offer'].includes(card.status)),
     dueDays: cards.flatMap((card) => (card.status === 'Saved' ? (card.deadlineOn ?? []) : card.status === 'Offer' && card.offer?.answer === 'Pending' ? (card.offer.decideBy ?? []) : [])),
   }
@@ -45,7 +47,7 @@ export function InterviewsPage() {
   const { data, error, reload } = useLoad(load, [])
   const actions = useInterviewActions(reload)
   // The day a new interview starts with, while its form is open.
-  const [adding, setAdding] = useState<{ date?: string } | null>(null)
+  const [adding, setAdding] = useState<{ date?: string; application?: BoardCard } | null>(null)
   const [params, setParams] = useSearchParams()
   const phone = !useMediaQuery((theme) => theme.breakpoints.up('md'), { noSsr: true })
   const view = VIEWS.find(([value]) => value === params.get('view'))?.[0] ?? 'upcoming'
@@ -65,7 +67,7 @@ export function InterviewsPage() {
   const add = (date?: string) => setAdding({ date })
 
   return (
-    <Page title="Interviews" subtitle={data ? summary(upcoming) : ' '} tools={tools}>
+    <Page title="Interviews" subtitle={data ? summary(upcoming, data.undated.length) : ' '} tools={tools}>
       {view === 'stories' ? (
         <Stories />
       ) : error ? (
@@ -78,22 +80,27 @@ export function InterviewsPage() {
         ) : (
           <Groups groups={groupBy(past, monthOf)} actions={actions} />
         )
-      ) : mode === 'calendar' ? (
-        <InterviewCalendar interviews={data.interviews} dueDays={data.dueDays} actions={actions} onAdd={add} />
-      ) : upcoming.length === 0 ? (
-        <EmptyState
-          title="No upcoming interviews"
-          text="Add one when a company invites you."
-          action={
-            <Button variant="contained" startIcon={<Icon name="add" />} onClick={() => add()}>
-              Add interview
-            </Button>
-          }
-        />
       ) : (
-        <Groups groups={groupBy(upcoming, timeOf)} actions={actions} onAdd={() => add()} />
+        <>
+          {data.undated.length > 0 && <Undated cards={data.undated} onAdd={(application) => setAdding({ application })} />}
+          {mode === 'calendar' ? (
+            <InterviewCalendar interviews={data.interviews} dueDays={data.dueDays} actions={actions} onAdd={add} />
+          ) : upcoming.length === 0 ? (
+            <EmptyState
+              title="No upcoming interviews"
+              text="Add one when a company invites you."
+              action={
+                <Button variant="contained" startIcon={<Icon name="add" />} onClick={() => add()}>
+                  Add interview
+                </Button>
+              }
+            />
+          ) : (
+            <Groups groups={groupBy(upcoming, timeOf)} actions={actions} onAdd={() => add()} />
+          )}
+        </>
       )}
-      {adding && data && <InterviewDialog choices={data.choices} date={adding.date} onClose={() => setAdding(null)} onSaved={reload} />}
+      {adding && data && <InterviewDialog application={adding.application} choices={data.choices} date={adding.date} onClose={() => setAdding(null)} onSaved={reload} />}
       {actions.dialog}
     </Page>
   )
@@ -117,10 +124,37 @@ function groupBy(interviews: Interview[], nameOf: (i: Interview) => string) {
 }
 
 /** "2 today, 2 more next week" */
-function summary(upcoming: Interview[]) {
+function summary(upcoming: Interview[], undated: number) {
   const parts = groupBy(upcoming, timeOf).map(({ name, interviews }, index) => `${interviews.length}${index > 0 && name !== 'Today' ? ' more' : ''} ${name.toLowerCase()}`)
+  if (undated > 0) parts.push(`${undated} without a date`)
   return parts.length === 0 ? 'No interview planned' : parts.join(', ')
 }
+
+/** Jobs in Interview that wait for a date. */
+const Undated = ({ cards, onAdd }: { cards: BoardCard[]; onAdd: (card: BoardCard) => void }) => (
+  <Box sx={{ mb: 2 }}>
+    <Card title="Add a date" subtitle="These jobs are in Interview, but have no interview yet" flush>
+      {cards.map((card) => (
+        <Box key={card.id} component="article" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, md: 2.5 }, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
+          <CompanyMark company={card.company} size={36} />
+          <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <Typography variant="h3">
+              <Link component={RouterLink} to={`/applications/${card.id}`} underline="hover" sx={{ color: 'inherit' }}>
+                {card.company}
+              </Link>
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {card.role}
+            </Typography>
+          </Box>
+          <Button variant="outlined" color="inherit" size="small" aria-label={`Add a date for ${card.company}`} onClick={() => onAdd(card)} sx={{ flex: 'none' }}>
+            Add date
+          </Button>
+        </Box>
+      ))}
+    </Card>
+  </Box>
+)
 
 const Groups = ({ groups, actions, onAdd }: { groups: { name: string; interviews: Interview[] }[]; actions: InterviewActions; onAdd?: () => void }) => (
   <Box sx={{ display: 'grid', gap: 2 }}>

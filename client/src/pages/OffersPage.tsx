@@ -12,7 +12,7 @@ import { visuallyHidden } from '@mui/utils'
 import { useState, type ReactNode } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { boardApi, offersApi } from '../api/endpoints'
-import type { Offer, OfferAnswer } from '../api/types'
+import type { BoardCard, Offer, OfferAnswer } from '../api/types'
 import { Icon } from '../components/Icon'
 import { OfferDialog } from '../components/OfferDialog'
 import { Page } from '../components/Page'
@@ -25,7 +25,9 @@ import { useLoad } from '../useLoad'
 async function load() {
   const [offers, columns] = await Promise.all([offersApi.list(), boardApi.get()])
   const cards = columns.flatMap((column) => column.cards)
-  return { offers, choices: cards.filter((card) => ['Applied', 'Assessment', 'Interview', 'Offer'].includes(card.status) && !card.offer) }
+  const choices = cards.filter((card) => ['Applied', 'Assessment', 'Interview', 'Offer'].includes(card.status) && !card.offer)
+  // A job moved to Offer on the board is an offer too, before its salary and dates are known.
+  return { offers, choices, bare: choices.filter((card) => card.status === 'Offer') }
 }
 
 /** An offer that still needs an answer. One of an application that is over does not. */
@@ -38,7 +40,13 @@ export function OffersPage() {
   const [params, setParams] = useSearchParams()
 
   const offers = data?.offers ?? []
-  const shown = offers.find((o) => o.applicationId === params.get('offer')) ?? offers.find(isWaiting) ?? offers[0]
+  const bare = data?.bare ?? []
+  const wanted = params.get('offer')
+  const chosen = offers.find((o) => o.applicationId === wanted)
+  const shownBare = chosen ? undefined : (bare.find((card) => card.id === wanted) ?? (offers.some(isWaiting) ? undefined : bare[0]))
+  const shown = chosen ?? offers.find(isWaiting) ?? offers[0]
+  const select = (id: string) => setParams({ offer: id }, { replace: true })
+  const choice = (offer: Offer) => <Choice key={offer.applicationId} offer={offer} selected={!shownBare && offer === shown} onSelect={() => select(offer.applicationId)} />
   const addButton = (
     <Button variant="outlined" color="inherit" startIcon={<Icon name="add" />} onClick={() => setAdding(true)} sx={{ flex: 'none' }}>
       Add offer
@@ -46,35 +54,48 @@ export function OffersPage() {
   )
 
   return (
-    <Page title="Offers" subtitle={data ? summary(offers) : ' '}>
+    <Page title="Offers" subtitle={data ? summary(offers, bare.length) : ' '}>
       {error ? (
         <LoadError message={error} onRetry={reload} />
       ) : !data ? (
         <Loading />
-      ) : !shown ? (
+      ) : !shown && !shownBare ? (
         <EmptyState title="No offers yet" text="When a company makes you an offer, add its salary, dates and benefits here." action={addButton} />
       ) : (
         <Box sx={{ display: 'grid', gap: 2 }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
             <Box role="group" aria-label="Offers" sx={{ flex: '1 1 300px', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 330px), 1fr))', gap: 1.5 }}>
-              {offers.map((offer) => (
-                <Choice key={offer.applicationId} offer={offer} selected={offer === shown} onSelect={() => setParams({ offer: offer.applicationId }, { replace: true })} />
+              {offers.filter(isWaiting).map(choice)}
+              {bare.map((card) => (
+                <BareChoice key={card.id} card={card} selected={card === shownBare} onSelect={() => select(card.id)} />
               ))}
+              {offers.filter((offer) => !isWaiting(offer)).map(choice)}
             </Box>
             {addButton}
           </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 280px', lg: 'minmax(0, 1fr) 330px' }, gap: 2 }}>
-            <Details
-              key={shown.applicationId}
-              offer={shown}
-              onChanged={() => {
-                // An answered offer stays on screen; without this the next open one would take its place.
-                setParams({ offer: shown.applicationId }, { replace: true })
+          {shownBare ? (
+            <BareDetails
+              key={shownBare.id}
+              card={shownBare}
+              onSaved={() => {
+                select(shownBare.id)
                 return reload()
               }}
             />
-            <Steps offer={shown} />
-          </Box>
+          ) : (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 280px', lg: 'minmax(0, 1fr) 330px' }, gap: 2 }}>
+              <Details
+                key={shown.applicationId}
+                offer={shown}
+                onChanged={() => {
+                  // An answered offer stays on screen; without this the next open one would take its place.
+                  select(shown.applicationId)
+                  return reload()
+                }}
+              />
+              <Steps offer={shown} />
+            </Box>
+          )}
           {offers.length > 1 && <Comparison offers={offers} />}
         </Box>
       )}
@@ -84,11 +105,12 @@ export function OffersPage() {
 }
 
 /** "2 offers to answer. The first answer is due 29 Dec." */
-function summary(offers: Offer[]) {
+function summary(offers: Offer[], bare: number) {
   const waiting = offers.filter(isWaiting)
-  if (waiting.length === 0) return offers.length === 0 ? 'Compare offers and keep your answers' : `${plural(offers.length, 'offer')}, nothing to answer`
+  const open = waiting.length + bare
+  if (open === 0) return offers.length === 0 ? 'Compare offers and keep your answers' : `${plural(offers.length, 'offer')}, nothing to answer`
   const due = waiting.flatMap((o) => o.decideBy ?? []).sort()[0]
-  return `${plural(waiting.length, 'offer')} to answer.${due ? ` The ${waiting.length === 1 ? '' : 'first '}answer is due ${formatShort(due)}.` : ''}`
+  return `${plural(open, 'offer')} to answer.${due ? ` The ${open === 1 ? '' : 'first '}answer is due ${formatShort(due)}.` : ''}`
 }
 
 /** "7 days to answer" */
@@ -103,18 +125,66 @@ const ANSWER_COLORS: Record<OfferAnswer, string> = { Pending: 'warn', Accepted: 
 const stateOf = (offer: Offer) => (offer.answer === 'Pending' && offer.status !== 'Offer' ? offer.status : offer.answer)
 const colorOf = (offer: Offer) => (offer.answer === 'Pending' && offer.status !== 'Offer' ? `statusSoft.${offer.status}` : ANSWER_COLORS[offer.answer])
 
-function Choice({ offer: o, selected, onSelect }: { offer: Offer; selected: boolean; onSelect: () => void }) {
+function ChoiceButton({ company, role, selected, onSelect, children }: { company: string; role: string; selected: boolean; onSelect: () => void; children: ReactNode }) {
   return (
     <ButtonBase
       aria-pressed={selected}
       onClick={onSelect}
       sx={{ ...cardSx, minWidth: 0, justifyContent: 'flex-start', gap: 1.5, p: '12px 15px', font: 'inherit', textAlign: 'left', ...(selected && { borderColor: 'primary.main', boxShadow: 'inset 0 0 0 1px var(--mui-palette-primary-main)' }), '&:hover': { borderColor: 'primary.main' } }}
     >
-      <CompanyMark company={o.company} size={36} />
+      <CompanyMark company={company} size={36} />
       <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
-        <Line strong>{o.company}</Line>
-        <Line>{o.role}</Line>
+        <Line strong>{company}</Line>
+        <Line>{role}</Line>
       </Box>
+      {children}
+    </ButtonBase>
+  )
+}
+
+/** A job in Offer without details. */
+const BareChoice = ({ card, selected, onSelect }: { card: BoardCard; selected: boolean; onSelect: () => void }) => (
+  <ChoiceButton company={card.company} role={card.role} selected={selected} onSelect={onSelect}>
+    <Pill color="warn">Add details</Pill>
+  </ChoiceButton>
+)
+
+/** What is known about an offer without details, and the way to add them. */
+function BareDetails({ card, onSaved }: { card: BoardCard; onSaved: () => Promise<void> }) {
+  const [adding, setAdding] = useState(false)
+  const pay = formatPay(card.salaryMin, card.salaryMax, card.currency)
+  return (
+    <Box component="section" aria-label={card.company} sx={{ ...cardSx, minWidth: 0, p: { xs: 2, md: 2.5 }, display: 'grid', gap: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+        <CompanyMark company={card.company} size={44} />
+        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Typography variant="h2">
+            <Link component={RouterLink} to={`/applications/${card.id}`} underline="hover" sx={{ color: 'inherit' }}>
+              {card.company}
+            </Link>
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'muted' }}>
+            {card.role}
+          </Typography>
+        </Box>
+      </Box>
+      <Typography sx={{ maxWidth: 560, color: 'text.secondary' }}>
+        In Offer since {formatDate(card.statusSince)}. Add the salary, dates and benefits to answer this offer and compare it with others.
+        {pay && ` The job post said ${pay}.`}
+      </Typography>
+      <Box>
+        <Button variant="contained" startIcon={<Icon name="add" />} onClick={() => setAdding(true)}>
+          Add offer details
+        </Button>
+      </Box>
+      {adding && <OfferDialog applicationId={card.id} offer={null} onClose={() => setAdding(false)} onSaved={onSaved} />}
+    </Box>
+  )
+}
+
+function Choice({ offer: o, selected, onSelect }: { offer: Offer; selected: boolean; onSelect: () => void }) {
+  return (
+    <ChoiceButton company={o.company} role={o.role} selected={selected} onSelect={onSelect}>
       {/* A phone has no room for the label, so an answered offer says it in the last line. */}
       <Box component="span" sx={{ display: { xs: 'none', sm: 'block' } }}>
         <Pill color={colorOf(o)}>{stateOf(o)}</Pill>
@@ -129,7 +199,7 @@ function Choice({ offer: o, selected, onSelect }: { offer: Offer; selected: bool
           </Box>
         )}
       </Box>
-    </ButtonBase>
+    </ChoiceButton>
   )
 }
 
