@@ -25,10 +25,11 @@ const INSIGHTS: NavItem = { label: 'Insights', to: '/insights', icon: 'insights'
 
 const CALENDAR: NavItem = { label: 'Calendar', to: '/calendar', icon: 'calendar' }
 const NOTIFICATIONS: NavItem = { label: 'Notifications', to: '/notifications', icon: 'bell' }
+const SETTINGS: NavItem = { label: 'Settings', to: '/settings', icon: 'settings' }
 
-const SIDEBAR = [DASHBOARD, APPLICATIONS, BOARD, INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS]
+const SIDEBAR = [DASHBOARD, APPLICATIONS, BOARD, INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, SETTINGS]
 const BOTTOM_BAR = [DASHBOARD, APPLICATIONS, ADD, BOARD]
-const MORE = [INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, { label: 'Settings', to: '/settings' }]
+const MORE = [INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, SETTINGS]
 
 /** The frame around every signed-in page: a sidebar on wide screens, a bottom bar on phones. */
 export function Layout() {
@@ -101,7 +102,7 @@ export function Sidebar() {
         ))}
       </Box>
       {/* A low window has no room for it. */}
-      <Box sx={{ mt: 'auto', flex: 'none', p: '14px 12px 16px', borderRadius: '14px', bgcolor: 'tint.bg', textAlign: 'center', '@media (max-height: 659px)': { display: 'none' } }}>
+      <Box sx={{ mt: 'auto', flex: 'none', p: '14px 12px 16px', borderRadius: '14px', bgcolor: 'tint.bg', textAlign: 'center', '@media (max-height: 709px)': { display: 'none' } }}>
         <Rocket />
         <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600 }}>
           Stay on track!
