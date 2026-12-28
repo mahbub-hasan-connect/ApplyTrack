@@ -5,7 +5,9 @@ using System.Text.Json.Serialization;
 using ApplyTrack.Application.Features.Auth;
 using ApplyTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,9 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         Converters = { new JsonStringEnumConverter() }
     };
+
+    /// <summary>The key that signs the tokens of this run, so a test can make a token of its own.</summary>
+    public static readonly string JwtKey = $"{Guid.NewGuid():N}{Guid.NewGuid():N}";
 
     private static readonly string ConnectionString = ReadConnectionString();
 
@@ -66,7 +71,11 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RequireHttps", "false");
         builder.UseSetting("RateLimits:SignInPerMinute", "1000");
         builder.UseSetting("RateLimits:SignUpPerHour", "1000");
-        builder.UseSetting("Jwt:Key", $"{Guid.NewGuid():N}{Guid.NewGuid():N}");
+        builder.UseSetting("Jwt:Key", JwtKey);
+        builder.UseSetting("Logging:LogLevel:Default", "Warning");
+
+        // Passwords are hashed slowly on purpose. Nearly every test signs somebody up, and none of them is about that speed.
+        builder.ConfigureTestServices(services => services.Configure<PasswordHasherOptions>(options => options.IterationCount = 1));
     }
 
     private static string ReadConnectionString()

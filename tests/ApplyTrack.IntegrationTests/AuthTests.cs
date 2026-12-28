@@ -63,6 +63,7 @@ public sealed class AuthTests(ApiFixture api)
             "/api/auth/signup", new SignUpRequest("Someone", ApiFixture.NewEmail(), password));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Passwords must", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]

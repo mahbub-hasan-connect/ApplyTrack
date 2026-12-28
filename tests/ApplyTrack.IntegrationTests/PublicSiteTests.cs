@@ -23,6 +23,7 @@ public sealed class PublicSiteTests(ApiFixture api)
 
         var refused = await client.PostAsJsonAsync("/api/auth/login", wrong);
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+        Assert.InRange(refused.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
         Assert.Contains("Too many attempts", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
@@ -57,6 +58,43 @@ public sealed class PublicSiteTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+        Assert.Contains("frame-ancestors 'none'", Assert.Single(response.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_description_of_the_api_is_not_public() =>
+        Assert.NotEqual(HttpStatusCode.OK, (await api.CreateClient().GetAsync("/openapi/v1.json")).StatusCode);
+
+    [Fact]
+    public async Task The_website_opens_at_every_page_address_and_only_its_versioned_files_are_kept()
+    {
+        var folder = Directory.CreateTempSubdirectory("applytrack-test-");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder.FullName, "assets"));
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "index.html"), "the website");
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "assets", "app-1.js"), "code");
+            await using var site = api.WithWebHostBuilder(builder => builder.UseWebRoot(folder.FullName));
+            var client = site.CreateClient();
+
+            foreach (var url in new[] { "/index.html", "/applications/123", "/signin" })
+            {
+                var page = await client.GetAsync(url);
+                Assert.Equal("the website", await page.Content.ReadAsStringAsync());
+                Assert.True(page.Headers.CacheControl!.NoCache, url);
+            }
+
+            var file = await client.GetAsync("/assets/app-1.js");
+            Assert.Equal(TimeSpan.FromDays(365), file.Headers.CacheControl!.MaxAge);
+
+            // After an update, an old page asks for files that are gone. It must not get a web page as code.
+            Assert.False((await client.GetAsync("/assets/app-0.js")).IsSuccessStatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/nothing-here")).StatusCode);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Fact]
