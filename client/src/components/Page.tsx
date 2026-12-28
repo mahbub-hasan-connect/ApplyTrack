@@ -17,7 +17,7 @@ interface Props {
   /** The browser tab name when it differs from the visible title. */
   tabTitle?: string
   showAdd?: boolean
-  /** The page's own main buttons. On a phone they go below the title. */
+  /** The page's own main buttons. On a phone or a narrow window they go below the title. */
   actions?: ReactNode
   /** Shows a button that goes back, or to this address when the page was opened directly. */
   back?: string
@@ -69,7 +69,7 @@ export function Page({ title, subtitle, tabTitle, showAdd = true, actions, back,
             start={back && <BackButton to={back} />}
             actions={
               <>
-                {actions && <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1.25 }}>{actions}</Box>}
+                {actions && <Box sx={{ display: { xs: 'none', lg: 'flex' }, gap: 1.25 }}>{actions}</Box>}
                 {showAdd && (
                   <Button component={Link} to="/applications/new" variant="contained" startIcon={<Icon name="add" />} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
                     Add application
@@ -80,7 +80,7 @@ export function Page({ title, subtitle, tabTitle, showAdd = true, actions, back,
               </>
             }
           />
-          {actions && <Box sx={{ display: { xs: 'flex', md: 'none' }, gap: 1, '& > *': { flex: 1 } }}>{actions}</Box>}
+          {actions && <Box sx={{ display: { xs: 'flex', lg: 'none' }, gap: 1, '& > *': { flex: { xs: 1, md: 'none' } } }}>{actions}</Box>}
           {tools && <Box sx={{ minWidth: 0 }}>{tools}</Box>}
         </Box>
       </Box>
@@ -142,36 +142,45 @@ function BackButton({ to }: { to: string }) {
   )
 }
 
+/** The theme button and the account button look the same. */
+const barButtonSx = { width: { xs: 44, md: 40 }, height: { xs: 44, md: 40 }, borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'card', color: 'text.primary', '&:hover': { bgcolor: 'raise' } } as const
+
 export function ThemeButton() {
   const { mode, systemMode, setMode } = useColorScheme()
   const isDark = (mode === 'system' ? systemMode : mode) === 'dark'
   return (
-    <IconButton aria-label={isDark ? 'Use light theme' : 'Use dark theme'} onClick={() => setMode(isDark ? 'light' : 'dark')} sx={roundSx}>
+    <IconButton aria-label={isDark ? 'Use light theme' : 'Use dark theme'} onClick={() => setMode(isDark ? 'light' : 'dark')} sx={barButtonSx}>
       <Icon name={isDark ? 'sun' : 'moon'} />
     </IconButton>
   )
 }
 
-/** The photo, or the first letter of a name, in a filled circle. */
-export const Initial = ({ name, photoUrl, size = 40 }: { name: string; photoUrl?: string | null; size?: number }) => (
-  <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: '50%', overflow: 'hidden', bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: Math.round(size * 0.38), fontWeight: 700 }}>
+/** The photo, or the first letter of a name, in a filled circle or a rounded square. */
+export const Initial = ({ name, photoUrl, size = 40, square }: { name: string; photoUrl?: string | null; size?: number; square?: boolean }) => (
+  <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', flex: 'none', width: size, height: size, borderRadius: square ? '6px' : '50%', overflow: 'hidden', bgcolor: 'primary.main', color: 'primary.contrastText', fontSize: Math.round(size * 0.38), fontWeight: 700 }}>
     {photoUrl ? <Box component="img" src={photoUrl} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : ([...name.trim()][0] ?? '?').toUpperCase()}
   </Box>
 )
 
+/** The user's name, with My Profile and Sign out below it. A phone has both under "More". */
 function AccountMenu() {
   const { user, photoUrl, signOut } = useAuth()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const name = user?.fullName ?? ''
+  const close = () => setAnchor(null)
   return (
     <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-      <IconButton aria-label="Account" aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(e) => setAnchor(e.currentTarget)} sx={{ width: 'auto', height: 40, p: 0, gap: 0.75, borderRadius: 99, color: 'text.secondary' }}>
-        <Initial name={user?.fullName ?? ''} photoUrl={photoUrl} />
+      <IconButton aria-label={`Account: ${name}`} title={name} aria-haspopup="menu" aria-expanded={anchor !== null} onClick={(e) => setAnchor(e.currentTarget)} sx={{ ...barButtonSx, width: 'auto', pl: 0.75, pr: 1.25, gap: 1 }}>
+        <Initial name={name} photoUrl={photoUrl} size={26} square />
+        <Typography component="span" variant="body2" noWrap sx={{ maxWidth: { md: 110, lg: 220 }, fontWeight: 600 }}>
+          {name}
+        </Typography>
         <Icon name="down" size={16} />
       </IconButton>
-      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <Typography component="li" variant="body2" sx={{ px: 1.25, py: 1, color: 'muted', maxWidth: 240, overflowWrap: 'anywhere' }}>
-          {user?.fullName}
-        </Typography>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={close} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }} slotProps={{ paper: { sx: { mt: 0.75, minWidth: Math.max(160, anchor?.offsetWidth ?? 0), '& .MuiMenuItem-root': { minHeight: 40 } } } }}>
+        <MenuItem component={Link} to="/profile" onClick={close}>
+          My Profile
+        </MenuItem>
         <MenuItem onClick={signOut}>Sign out</MenuItem>
       </Menu>
     </Box>
