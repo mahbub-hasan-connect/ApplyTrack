@@ -5,7 +5,7 @@ import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { memo, useCallback, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { cvVersionsApi, profileApi } from '../api/endpoints'
 import type { CvContent, CvEntry, CvProfile, CvSectionKind } from '../api/types'
@@ -15,47 +15,50 @@ import { CvVersions, MakeCvDialog } from '../components/CvVersions'
 import { DeleteDialog } from '../components/dialogs'
 import { Icon, IconTile, type IconName } from '../components/Icon'
 import { Initial, Page } from '../components/Page'
+import { Part, PartColumn, PartTabs, useCurrentPart, type PartTab } from '../components/Parts'
 import { useToast } from '../components/Toast'
-import { Card, LoadError, Loading, cardSx, tabRowSx, tabSx } from '../components/ui'
+import { Card, LoadError, Loading, cardSx } from '../components/ui'
 import { PARTS, lineOf, moved, partOf, periodOf, putEntry, sectionOf, skillsOf, withSection } from '../cv'
 import { plural } from '../format'
 import { useDraft } from '../useDraft'
 import { useLoad } from '../useLoad'
 
 const VERSIONS = 'cv-versions'
-const TABS: [id: string, title: string, icon: IconName][] = [
+// First who you are, then what an employer reads first, and last what they ask for later.
+const TABS: PartTab[] = [
   ['personal', 'Personal', 'account'],
-  ...PARTS.map((p): [string, string, IconName] => [p.kind.toLowerCase(), p.kind, p.icon]),
+  ...PARTS.map((p): PartTab => [p.kind.toLowerCase(), p.kind, p.icon]),
   [VERSIONS, 'CV versions', 'file'],
 ]
+const PART_IDS = TABS.map(([id]) => id).filter((id) => id !== VERSIONS)
 
 /** Changes the newest saved profile, so a part that was changed on another device is kept. */
 type ChangeProfile = (change: (content: CvContent) => CvContent) => Promise<void>
 
 /** "My Profile": everything a CV is made from, and the CV versions. */
 export function ProfilePage() {
-  const { hash, key } = useLocation()
+  const { hash } = useLocation()
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'), { noSsr: true })
   const { data, setData, error, reload } = useLoad(profileApi.get, [])
   const [making, setMaking] = useState(false)
   const chosen = TABS.find(([id]) => `#${id}` === hash)
-  const current = chosen?.[0] ?? 'personal'
-  const isLoaded = data !== null
-
   // On a wide screen all parts are on one page, and the row at the top leads to one of them.
-  useEffect(() => {
-    if (!isPhone && hash && isLoaded) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
-  }, [hash, key, isPhone, isLoaded])
+  const isOnePage = !isPhone && chosen?.[0] !== VERSIONS
+  const place = useCurrentPart(PART_IDS, isOnePage && data !== null)
+  const current = isOnePage ? place.current : (chosen?.[0] ?? 'personal')
 
-  const change: ChangeProfile = async (update) => {
-    const latest = await profileApi.get()
-    setData(await profileApi.save(update(latest.content), latest.updatedAtUtc))
-  }
+  const change: ChangeProfile = useCallback(
+    async (update) => {
+      const latest = await profileApi.get()
+      setData(await profileApi.save(update(latest.content), latest.updatedAtUtc))
+    },
+    [setData],
+  )
 
   const part = (id: string, content: ReactNode) => (
-    <Box id={id} sx={{ minWidth: 0 }}>
+    <Part key={id} id={id} title={TABS.find(([tab]) => tab === id)![1]} isCurrent={isOnePage && id === current} onUse={place.choose}>
       {content}
-    </Box>
+    </Part>
   )
   const section = (kind: CvSectionKind) => part(kind.toLowerCase(), <Entries kind={kind} content={data!.content} onChange={change} />)
 
@@ -67,17 +70,8 @@ export function ProfilePage() {
     if (isPhone) return !chosen ? <PhoneParts profile={data} onMake={() => setMaking(true)} /> : current === 'personal' ? personal : section(PARTS.find((p) => p.kind.toLowerCase() === current)!.kind)
     return (
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', gap: 2 }}>
-        <Column>
-          {personal}
-          {section('Skills')}
-        </Column>
-        <Column>
-          {section('Experience')}
-          {section('Education')}
-          {section('Projects')}
-          {section('Certifications')}
-          {section('References')}
-        </Column>
+        {personal}
+        <PartColumn>{PARTS.map(({ kind }) => section(kind))}</PartColumn>
       </Box>
     )
   }
@@ -96,16 +90,7 @@ export function ProfilePage() {
         )
       }
       tools={
-        !isPhone && (
-          <Box component="nav" aria-label="My Profile" sx={{ ...tabRowSx, columnGap: 2.5 }}>
-            {TABS.map(([id, title, icon]) => (
-              <Box key={id} component={Link} to={`#${id}`} replace aria-current={id === current ? 'true' : undefined} sx={tabSx(id === current)}>
-                <Icon name={icon} size={17} />
-                {title}
-              </Box>
-            ))}
-          </Box>
-        )
+        !isPhone && <PartTabs label="My Profile" tabs={TABS} current={current} onChoose={place.choose} gap={2.5} />
       }
     >
       {body()}
@@ -113,8 +98,6 @@ export function ProfilePage() {
     </Page>
   )
 }
-
-const Column = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>{children}</Box>
 
 /** The parts as a list. A phone opens one at a time. */
 function PhoneParts({ profile: { content }, onMake }: { profile: CvProfile; onMake: () => void }) {
@@ -164,7 +147,8 @@ function PhoneParts({ profile: { content }, onMake }: { profile: CvProfile; onMa
   )
 }
 
-function Personal({ profile, onChange }: { profile: CvProfile; onChange: ChangeProfile }) {
+// The boxes are drawn again only when their own content changes, not each time another one becomes the current one.
+const Personal = memo(function Personal({ profile, onChange }: { profile: CvProfile; onChange: ChangeProfile }) {
   const toast = useToast()
   const { value, isChanged, change, clear } = useDraft('profile', profile.content.personal)
   const [busy, setBusy] = useState(false)
@@ -207,13 +191,13 @@ function Personal({ profile, onChange }: { profile: CvProfile; onChange: ChangeP
       </form>
     </Card>
   )
-}
+})
 
 const SUBTITLES: Partial<Record<CvSectionKind, string>> = { Experience: 'Newest first', Skills: 'In groups you name', References: 'Ask them before you share their details' }
 
 const iconButtonSx = { flex: 'none', width: { xs: 44, md: 34 }, height: { xs: 44, md: 34 }, color: 'text.secondary' } as const
 
-function Entries({ kind, content, onChange }: { kind: CvSectionKind; content: CvContent; onChange: ChangeProfile }) {
+const Entries = memo(function Entries({ kind, content, onChange }: { kind: CvSectionKind; content: CvContent; onChange: ChangeProfile }) {
   const toast = useToast()
   const [editing, setEditing] = useState<CvEntry | 'new' | null>(null)
   const [deleting, setDeleting] = useState<CvEntry | null>(null)
@@ -283,7 +267,7 @@ function Entries({ kind, content, onChange }: { kind: CvSectionKind; content: Cv
       )}
     </Card>
   )
-}
+})
 
 function EntryText({ kind, entry }: { kind: CvSectionKind; entry: CvEntry }) {
   if (kind === 'Skills')

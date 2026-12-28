@@ -5,37 +5,40 @@ import Toggle from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useColorScheme } from '@mui/material/styles'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { memo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import { authApi, notificationsApi } from '../api/endpoints'
 import type { ReminderSettings } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { Icon, type IconName } from '../components/Icon'
+import { Icon } from '../components/Icon'
 import { Initial, Page } from '../components/Page'
+import { Part, PartColumn, PartTabs, useCurrentPart, type PartTab } from '../components/Parts'
 import { PasswordField } from '../components/PasswordField'
 import { SelectField } from '../components/SelectField'
 import { useToast } from '../components/Toast'
-import { Card, LoadError, Loading, tabRowSx, tabSx } from '../components/ui'
+import { Card, LoadError, Loading } from '../components/ui'
 import { plural } from '../format'
 import type { Option } from '../labels'
 import { useNotifications } from '../notifications'
 import { useLoad } from '../useLoad'
 
-const PARTS: [id: string, title: string, icon: IconName][] = [
+const PARTS: PartTab[] = [
   ['profile', 'Profile', 'account'],
   ['notifications', 'Notifications', 'bell'],
   ['appearance', 'Appearance', 'sun'],
   ['security', 'Security', 'shield'],
 ]
+const PART_IDS = PARTS.map(([id]) => id)
 
 export function SettingsPage() {
-  const { hash, key } = useLocation()
-  const current = PARTS.find(([id]) => `#${id}` === hash)?.[0] ?? 'profile'
-
+  const { hash } = useLocation()
   // The parts are all on this page. The row at the top, and links from other pages, lead to one of them.
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
-  }, [hash, key])
+  const { current, choose } = useCurrentPart(PART_IDS)
+  const part = (id: string, content: ReactNode) => (
+    <Part id={id} title={PARTS.find(([tab]) => tab === id)![1]} isCurrent={id === current} onUse={choose}>
+      {content}
+    </Part>
+  )
 
   // CV versions were a part of this page once.
   if (hash === '#cv-versions') return <Navigate to="/profile#cv-versions" replace />
@@ -45,50 +48,27 @@ export function SettingsPage() {
       title="Settings"
       subtitle="Your account and how the site behaves"
       showAdd={false}
-      tools={
-        <Box component="nav" aria-label="Settings" sx={tabRowSx}>
-          {PARTS.map(([id, title, icon]) => (
-            <Box key={id} component={Link} to={`#${id}`} replace aria-current={id === current ? 'true' : undefined} sx={tabSx(id === current)}>
-              <Icon name={icon} size={17} />
-              {title}
-            </Box>
-          ))}
-        </Box>
-      }
+      tools={<PartTabs label="Settings" tabs={PARTS} current={current} onChoose={choose} />}
     >
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start', gap: 2 }}>
-        <Column>
-          <Part id="profile">
-            <Profile />
-          </Part>
-          <Part id="security">
-            <Security />
-          </Part>
-        </Column>
-        <Column>
-          <Part id="notifications">
-            <Reminders />
-          </Part>
-          <Part id="appearance">
-            <Appearance />
-          </Part>
-        </Column>
+        <PartColumn>
+          {part('profile', <Profile />)}
+          {part('notifications', <Reminders />)}
+        </PartColumn>
+        <PartColumn>
+          {part('appearance', <Appearance />)}
+          {part('security', <Security />)}
+        </PartColumn>
       </Box>
     </Page>
   )
 }
 
-const Column = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>{children}</Box>
-const Part = ({ id, children }: { id: string; children: ReactNode }) => (
-  <Box id={id} sx={{ minWidth: 0 }}>
-    {children}
-  </Box>
-)
-
 const small = { size: 'small', variant: 'outlined', color: 'inherit' } as const
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.')
 
-function Profile() {
+// Drawn again only for their own changes, not each time another box becomes the current one.
+const Profile = memo(function Profile() {
   const { user, updateUser } = useAuth()
   const toast = useToast()
   // Null until the user types, so a name changed on another device shows here too.
@@ -125,7 +105,7 @@ function Profile() {
       </Box>
     </Card>
   )
-}
+})
 
 const PHOTO_MAX_BYTES = 2 * 1024 * 1024
 
@@ -190,7 +170,7 @@ function Photo() {
   )
 }
 
-function Security() {
+const Security = memo(function Security() {
   const { user, signIn } = useAuth()
   const toast = useToast()
   const [current, setCurrent] = useState('')
@@ -243,7 +223,7 @@ function Security() {
       </Box>
     </Card>
   )
-}
+})
 
 type Choice = 'interviews' | 'deadlines' | 'offers' | 'followUps' | 'noAnswer'
 
@@ -256,7 +236,7 @@ const CHOICES: [name: Choice, title: string, text: string, days?: 'deadlineDays'
 ]
 const DAYS = [1, 2, 3, 5, 7, 14].map((days): Option => [String(days), `${plural(days, 'day')} before`])
 
-function Reminders() {
+const Reminders = memo(function Reminders() {
   const { data, setData, error, reload } = useLoad(notificationsApi.settings, [])
   const notifications = useNotifications()
   const toast = useToast()
@@ -309,7 +289,7 @@ function Reminders() {
       )}
     </Card>
   )
-}
+})
 
 const toggleSx = {
   flex: 'none',
@@ -329,7 +309,7 @@ const THEMES = [
   ['system', 'Same as device'],
 ] as const
 
-function Appearance() {
+const Appearance = memo(function Appearance() {
   const { mode, setMode } = useColorScheme()
   return (
     <Card tile="sun" title="Appearance" subtitle="Used on this device">
@@ -354,7 +334,7 @@ function Appearance() {
       </Box>
     </Card>
   )
-}
+})
 
 /** A tiny page. Its colours are fixed, because it shows a theme that may not be the chosen one. */
 const ThemePicture = ({ value }: { value: 'light' | 'dark' | 'system' }) => (
