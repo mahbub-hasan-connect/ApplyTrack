@@ -264,7 +264,7 @@ const COLUMNS: Column[] = [
     cell: (item) => (item.deadlineOn ? <Box component="span" sx={deadlineIsClose(item) ? { color: 'error.main', fontWeight: 600 } : {}}>{formatShort(item.deadlineOn)}</Box> : dash),
   },
   { id: 'source', label: 'Source', width: 130, cell: (item) => SOURCE_LABELS[item.source] },
-  { id: 'cv', label: 'CV', width: 130, cell: (item) => item.cvVersionName ?? dash },
+  { id: 'cv', label: 'CV', width: 130, cell: (item) => item.cvVersionName ?? (item.hasOwnCv ? 'Own CV' : dash) },
 ]
 
 /** The columns this person switched off. This browser remembers them. */

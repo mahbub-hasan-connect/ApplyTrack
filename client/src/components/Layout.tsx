@@ -25,11 +25,12 @@ const INSIGHTS: NavItem = { label: 'Insights', to: '/insights', icon: 'insights'
 
 const CALENDAR: NavItem = { label: 'Calendar', to: '/calendar', icon: 'calendar' }
 const NOTIFICATIONS: NavItem = { label: 'Notifications', to: '/notifications', icon: 'bell' }
+const PROFILE: NavItem = { label: 'My Profile', to: '/profile', icon: 'account' }
 const SETTINGS: NavItem = { label: 'Settings', to: '/settings', icon: 'settings' }
 
-const SIDEBAR = [DASHBOARD, APPLICATIONS, BOARD, INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, SETTINGS]
+const SIDEBAR = [DASHBOARD, APPLICATIONS, BOARD, INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, PROFILE, SETTINGS]
 const BOTTOM_BAR = [DASHBOARD, APPLICATIONS, ADD, BOARD]
-const MORE = [INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, SETTINGS]
+const MORE = [INTERVIEWS, OFFERS, INSIGHTS, CALENDAR, NOTIFICATIONS, PROFILE, SETTINGS]
 
 /** The frame around every signed-in page: a sidebar on wide screens, a bottom bar on phones. */
 export function Layout() {

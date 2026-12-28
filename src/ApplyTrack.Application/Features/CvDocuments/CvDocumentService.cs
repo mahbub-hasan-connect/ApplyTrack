@@ -102,7 +102,7 @@ public sealed class CvDocumentService(
         EnsureOpen(document, await FindApplicationAsync(document, cancellationToken));
         if (request.UpdatedAtUtc is { } opened && opened.ToUniversalTime() != document.UpdatedAtUtc)
         {
-            throw new ConflictException("This CV was changed in another tab or on another device after you opened it. Reload the page and try again.");
+            throw new ConflictException("This CV was changed in another tab or on another device after you opened it.");
         }
 
         document.Update(request.Content ?? throw new DomainException("The CV is empty."));

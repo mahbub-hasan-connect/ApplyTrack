@@ -71,6 +71,8 @@ export interface Application extends ApplicationFields {
   id: string
   status: ApplicationStatus
   cvVersionName: string | null
+  /** The CV of this job only. */
+  cv: CvSummary | null
   createdAtUtc: string
   updatedAtUtc: string
   /** Oldest first. */
@@ -95,6 +97,7 @@ export interface ApplicationListItem {
   appliedOn: string | null
   deadlineOn: string | null
   cvVersionName: string | null
+  hasOwnCv: boolean
   salaryMin: number | null
   salaryMax: number | null
   currency: string
@@ -118,6 +121,64 @@ export interface CvVersion {
   note: string | null
   isArchived: boolean
   useCount: number
+  /** The CV itself. Null when only the name was saved. */
+  document: CvSummary | null
+}
+
+/** What a CV is, without its content. */
+export interface CvSummary {
+  id: string
+  /** Null for a CV made in the app. */
+  fileName: string | null
+  fileSize: number | null
+  startedFrom: string | null
+  isLocked: boolean
+  updatedAtUtc: string
+}
+
+export type CvField = 'Email' | 'Phone' | 'City' | 'Links' | 'Photo' | 'HomeAddress' | 'FathersName' | 'MothersName' | 'ParentPhone' | 'DateOfBirth' | 'Gender' | 'MaritalStatus' | 'Nationality' | 'OtherDetails'
+export type CvSectionKind = 'Summary' | 'Experience' | 'Education' | 'Skills' | 'Projects' | 'Certifications' | 'References'
+
+export type CvPersonal = Record<'fullName' | 'title' | 'email' | 'phone' | 'city' | 'links' | 'summary' | 'homeAddress' | 'fathersName' | 'mothersName' | 'parentPhone' | 'dateOfBirth' | 'gender' | 'maritalStatus' | 'nationality' | 'otherDetails', string | null>
+
+/** One job, degree, group of skills, project, certificate or reference. */
+export interface CvEntry extends Record<'title' | 'subtitle' | 'place' | 'jobType' | 'from' | 'to' | 'url' | 'email' | 'phone' | 'text', string | null> {
+  /** The same in every copy. */
+  id: string
+  isIncluded: boolean
+}
+
+export interface CvSection {
+  kind: CvSectionKind
+  isIncluded: boolean
+  entries: CvEntry[]
+}
+
+/** Everything a CV can say. The profile and each CV have their own. */
+export interface CvContent {
+  personal: CvPersonal
+  shown: CvField[]
+  sections: CvSection[]
+}
+
+export interface CvProfile {
+  content: CvContent
+  updatedAtUtc: string | null
+}
+
+export interface CvDocument {
+  id: string
+  /** Null for an uploaded file. */
+  content: CvContent | null
+  hasPhoto: boolean
+  startedFrom: string | null
+  isLocked: boolean
+  cvVersionId: string | null
+  applicationId: string | null
+  /** The version, or the company. */
+  name: string
+  role: string | null
+  updatedAtUtc: string
 }
 
 export interface BoardCard {

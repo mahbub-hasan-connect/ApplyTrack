@@ -33,6 +33,12 @@ internal sealed class CvDocumentRepository(AppDbContext dbContext) : ICvDocument
         return head?.ToSummary(application.SentChangeId is { } sent && head.UnlockedFor != sent);
     }
 
+    public async Task<IReadOnlySet<Guid>> ListApplicationsWithCvAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await dbContext.CvDocuments
+            .Where(d => d.UserId == userId && d.JobApplicationId != null)
+            .Select(d => d.JobApplicationId!.Value)
+            .ToHashSetAsync(cancellationToken);
+
     public void Add(CvDocument document) => dbContext.CvDocuments.Add(document);
 
     public void Remove(CvDocument document) => dbContext.CvDocuments.Remove(document);

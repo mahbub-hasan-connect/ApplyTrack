@@ -17,6 +17,8 @@ interface Props {
   /** The browser tab name when it differs from the visible title. */
   tabTitle?: string
   showAdd?: boolean
+  /** The page's own main buttons. On a phone they go below the title. */
+  actions?: ReactNode
   /** Shows a button that goes back, or to this address when the page was opened directly. */
   back?: string
   /** Filters or tabs that stay visible together with the title. */
@@ -31,7 +33,7 @@ const sides = { px: { xs: 2.5, md: 3 } } as const
 export const BELOW_BAR = 'var(--bar-height, 0px)'
 
 /** One page: a bar that stays at the top with the title, the main buttons and the page's own tools, then the content. */
-export function Page({ title, subtitle, tabTitle, showAdd = true, back, tools, children }: Props) {
+export function Page({ title, subtitle, tabTitle, showAdd = true, actions, back, tools, children }: Props) {
   const bar = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export function Page({ title, subtitle, tabTitle, showAdd = true, back, tools, c
             start={back && <BackButton to={back} />}
             actions={
               <>
+                {actions && <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1.25 }}>{actions}</Box>}
                 {showAdd && (
                   <Button component={Link} to="/applications/new" variant="contained" startIcon={<Icon name="add" />} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>
                     Add application
@@ -77,6 +80,7 @@ export function Page({ title, subtitle, tabTitle, showAdd = true, back, tools, c
               </>
             }
           />
+          {actions && <Box sx={{ display: { xs: 'flex', md: 'none' }, gap: 1, '& > *': { flex: 1 } }}>{actions}</Box>}
           {tools && <Box sx={{ minWidth: 0 }}>{tools}</Box>}
         </Box>
       </Box>

@@ -48,6 +48,7 @@ public sealed class CvTests(ApiFixture api)
         var jobCv = await MakeAsync(client, $"/api/applications/{job.Id}", version.Id);
         Assert.Equal(("Backend CV", "Acme"), (jobCv.StartedFrom, jobCv.Name));
 
+        Assert.True((await client.ReadAsync<ApplicationListResponse>("/api/applications")).Items.Single().HasOwnCv);
         await SaveCvAsync(client, jobCv, "For Acme");
         await SaveCvAsync(client, versionCv, "For all backend jobs");
 

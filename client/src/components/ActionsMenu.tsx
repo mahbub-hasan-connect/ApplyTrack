@@ -90,7 +90,7 @@ export function ActionsMenu({ item, onMove, onDeleted, here }: Props) {
       {deleting && (
         <DeleteDialog
           title={`Delete ${item.company}?`}
-          text="Its interviews, follow-ups, offer and timeline are deleted too. This cannot be undone."
+          text="Its CV, interviews, follow-ups, offer and timeline are deleted too. This cannot be undone."
           onClose={() => setDeleting(false)}
           onDelete={async () => {
             await applicationsApi.remove(item.id)

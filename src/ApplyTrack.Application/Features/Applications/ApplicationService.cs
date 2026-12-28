@@ -27,11 +27,13 @@ public sealed class ApplicationService(
     {
         var (items, total, roleAreas) = await applications.ListAsync(userId, query, cancellationToken);
         var cvNames = (await cvVersions.ListAsync(userId, cancellationToken)).ToDictionary(c => c.Id, c => c.Name);
+        var withCv = await documents.ListApplicationsWithCvAsync(userId, cancellationToken);
 
         var rows = items
             .Select(a => new ApplicationListItem(
                 a.Id, a.Company, a.Role, a.Status, a.Source, a.JobType, a.WorkModel, a.RoleArea, a.Location, a.AppliedOn, a.DeadlineOn,
                 a.CvVersionId is { } cvId ? cvNames.GetValueOrDefault(cvId) : null,
+                withCv.Contains(a.Id),
                 a.SalaryMin, a.SalaryMax, a.Currency, a.JobUrl, a.CreatedAtUtc, a.UpdatedAtUtc))
             .ToList();
 

@@ -142,6 +142,7 @@ public sealed record ChangeStatusRequest(
 /// <param name="AppliedOn">Apply date.</param>
 /// <param name="DeadlineOn">Last day to apply.</param>
 /// <param name="CvVersionName">Name of the CV version that was sent.</param>
+/// <param name="HasOwnCv">True when a CV was made or uploaded for this job.</param>
 /// <param name="SalaryMin">Lowest monthly salary.</param>
 /// <param name="SalaryMax">Highest monthly salary.</param>
 /// <param name="Currency">Currency of the salary.</param>
@@ -161,6 +162,7 @@ public sealed record ApplicationListItem(
     DateOnly? AppliedOn,
     DateOnly? DeadlineOn,
     string? CvVersionName,
+    bool HasOwnCv,
     decimal? SalaryMin,
     decimal? SalaryMax,
     string Currency,

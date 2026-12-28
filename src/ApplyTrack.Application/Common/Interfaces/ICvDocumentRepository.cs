@@ -27,6 +27,9 @@ public interface ICvDocumentRepository
     /// <summary>What the CV of an application is. Its content and file are not loaded.</summary>
     Task<CvDocumentSummary?> SummaryForApplicationAsync(JobApplication application, CancellationToken cancellationToken = default);
 
+    /// <summary>The ids of all the user's applications that have a CV of their own.</summary>
+    Task<IReadOnlySet<Guid>> ListApplicationsWithCvAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a CV.</summary>
     void Add(CvDocument document);
 

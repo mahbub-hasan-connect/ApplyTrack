@@ -233,7 +233,17 @@ function ApplicationForm({ application, cvVersions, onReload }: { application: A
                 {isNew && status !== 'Saved' && status !== 'Applied' && date('statusOn', `Moved to ${status} on`, true)}
                 {date('deadlineOn', 'Deadline')}
                 {select('source', 'Source', optionsOf(SOURCE_LABELS))}
-                {select('cvVersionId', 'CV version', cvOptions, { empty: 'None' })}
+                {application?.cv ? (
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography sx={{ mb: 1, color: 'text.secondary' }}>CV</Typography>
+                    <Typography sx={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>This job has its own CV. Change it under Documents.</Typography>
+                  </Box>
+                ) : (
+                  select('cvVersionId', 'CV version', cvOptions, {
+                    empty: 'None',
+                    helperText: cvVersions.some((c) => c.id === values.cvVersionId && c.document) && values.cvVersionId !== (application?.cvVersionId ?? '') ? 'This job gets its own copy' : undefined,
+                  })
+                )}
               </TwoColumns>
               {isNew && status === 'Applied' && (
                 <Box sx={{ mt: 2, px: 1, borderRadius: '10px', bgcolor: 'calm', '& > label': { display: 'flex' } }}>

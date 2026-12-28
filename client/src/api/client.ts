@@ -18,12 +18,15 @@ export const setSessionExpiredHandler = (handler: () => void) => {
   onSessionExpired = handler
 }
 
-export async function send(path: string, options: { method?: string; body?: unknown } = {}): Promise<Response> {
+export async function send(path: string, options: { method?: string; body?: unknown; fileName?: string } = {}): Promise<Response> {
   const headers: Record<string, string> = {}
   const token = session.get()?.token
   if (token) headers.Authorization = `Bearer ${token}`
   const isFile = options.body instanceof Blob
   if (options.body !== undefined) headers['Content-Type'] = isFile ? (options.body as Blob).type : 'application/json'
+
+  // A header can hold only plain letters.
+  if (options.fileName) headers['X-File-Name'] = encodeURIComponent(options.fileName)
 
   let response: Response
   try {

@@ -1,17 +1,15 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
 import Toggle from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useColorScheme } from '@mui/material/styles'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { authApi, cvVersionsApi, notificationsApi } from '../api/endpoints'
-import type { CvVersion, ReminderSettings } from '../api/types'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { authApi, notificationsApi } from '../api/endpoints'
+import type { ReminderSettings } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { DeleteDialog, FormDialog } from '../components/dialogs'
 import { Icon, type IconName } from '../components/Icon'
 import { Initial, Page } from '../components/Page'
 import { PasswordField } from '../components/PasswordField'
@@ -28,7 +26,6 @@ const PARTS: [id: string, title: string, icon: IconName][] = [
   ['notifications', 'Notifications', 'bell'],
   ['appearance', 'Appearance', 'sun'],
   ['security', 'Security', 'shield'],
-  ['cv-versions', 'CV versions', 'file'],
 ]
 
 export function SettingsPage() {
@@ -39,6 +36,9 @@ export function SettingsPage() {
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
   }, [hash, key])
+
+  // CV versions were a part of this page once.
+  if (hash === '#cv-versions') return <Navigate to="/profile#cv-versions" replace />
 
   return (
     <Page
@@ -71,9 +71,6 @@ export function SettingsPage() {
           </Part>
           <Part id="appearance">
             <Appearance />
-          </Part>
-          <Part id="cv-versions">
-            <CvVersions />
           </Part>
         </Column>
       </Box>
@@ -112,7 +109,7 @@ function Profile() {
   }
 
   return (
-    <Card tile="account" title="Profile" subtitle="Your name shows on the dashboard">
+    <Card tile="account" title="Profile" subtitle="Your account. What goes on a CV is in My Profile.">
       <Photo />
       <Box component="form" onSubmit={save} sx={{ display: 'grid', gap: 2, justifyItems: 'start' }}>
         <TextField id="fullName" label="Full name" autoComplete="name" required value={fullName} onChange={(e) => setTypedName(e.target.value)} slotProps={{ htmlInput: { maxLength: 100 } }} />
@@ -370,93 +367,3 @@ const ThemePicture = ({ value }: { value: 'light' | 'dark' | 'system' }) => (
     <rect x="37" y="33" width="54" height="5" rx="2.5" fill={{ light: '#d2d9ea', dark: '#4a4a4a', system: '#8d98b5' }[value]} />
   </svg>
 )
-
-function CvVersions() {
-  const { data, error, reload } = useLoad(cvVersionsApi.list, [])
-  const toast = useToast()
-  const [editing, setEditing] = useState<CvVersion | 'new' | null>(null)
-  const [deleting, setDeleting] = useState<CvVersion | null>(null)
-
-  const run = async (action: Promise<unknown>) => {
-    try {
-      await action
-      await reload()
-    } catch (e) {
-      toast(messageOf(e))
-    }
-  }
-
-  return (
-    <Card tile="file" title="CV versions" subtitle="Names only, to remember which CV you sent">
-      {error && <LoadError message={error} onRetry={reload} />}
-      {!error && !data && <Loading />}
-      {data?.length === 0 && (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          Add the names of your CVs, for example "Backend CV v3". Then you can choose which one you sent with each application.
-        </Typography>
-      )}
-      {data?.map((cv, index) => (
-        <Box key={cv.id} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', py: 1.25, borderTop: index ? 1 : 0, borderColor: 'divider', fontSize: 14 }}>
-          <Box sx={{ flex: '1 1 130px', minWidth: 0, overflowWrap: 'anywhere' }}>
-            <Typography variant="h3">{cv.name}</Typography>
-            {cv.note && <Box sx={{ color: 'muted' }}>{cv.note}</Box>}
-          </Box>
-          <Box sx={{ width: 96, color: 'text.secondary' }}>
-            {cv.useCount === 0 ? 'Not used' : cv.useCount === 1 ? 'Used once' : `Used ${cv.useCount} times`}
-            {cv.isArchived && <Box sx={{ color: 'muted' }}>Archived</Box>}
-          </Box>
-          <Box sx={{ display: 'flex', gap: 0.75, ml: 'auto' }}>
-            {cv.useCount === 0 && (
-              <IconButton aria-label={`Delete ${cv.name}`} onClick={() => setDeleting(cv)} sx={{ width: { xs: 44, md: 34 }, height: { xs: 44, md: 34 }, color: 'text.secondary' }}>
-                <Icon name="trash" size={17} />
-              </IconButton>
-            )}
-            <Button {...small} aria-label={`Edit ${cv.name}`} onClick={() => setEditing(cv)}>
-              Edit
-            </Button>
-            <Button {...small} aria-label={`${cv.isArchived ? 'Restore' : 'Archive'} ${cv.name}`} onClick={() => run(cv.isArchived ? cvVersionsApi.restore(cv.id) : cvVersionsApi.archive(cv.id))}>
-              {cv.isArchived ? 'Restore' : 'Archive'}
-            </Button>
-          </Box>
-        </Box>
-      ))}
-      {data && (
-        <Button {...small} startIcon={<Icon name="add" size={16} />} onClick={() => setEditing('new')} sx={{ mt: 1.5 }}>
-          Add CV version
-        </Button>
-      )}
-
-      {editing && <CvDialog cv={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={reload} />}
-      {deleting && (
-        <DeleteDialog
-          title={`Delete ${deleting.name}?`}
-          text="No application uses it. This cannot be undone."
-          onClose={() => setDeleting(null)}
-          onDelete={async () => {
-            await cvVersionsApi.remove(deleting.id)
-            await reload()
-          }}
-        />
-      )}
-    </Card>
-  )
-}
-
-function CvDialog({ cv, onClose, onSaved }: { cv: CvVersion | null; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [name, setName] = useState(cv?.name ?? '')
-  const [note, setNote] = useState(cv?.note ?? '')
-  return (
-    <FormDialog
-      title={cv ? 'Edit CV version' : 'Add CV version'}
-      submitLabel="Save"
-      onClose={onClose}
-      onSubmit={async () => {
-        await (cv ? cvVersionsApi.update(cv.id, name, note) : cvVersionsApi.add(name, note))
-        await onSaved()
-      }}
-    >
-      <TextField id="cvName" label="Name" required autoFocus value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
-      <TextField id="cvNote" label="Note" value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
-    </FormDialog>
-  )
-}

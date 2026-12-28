@@ -186,6 +186,9 @@ public sealed record CvEntry
     /// <summary>City, or the result of a degree.</summary>
     public string? Place { get; init; }
 
+    /// <summary>For work: full-time, internship and so on.</summary>
+    public string? JobType { get; init; }
+
     /// <summary>First month or year, the way it should be printed.</summary>
     public string? From { get; init; }
 
@@ -211,6 +214,7 @@ public sealed record CvEntry
         Title = Guard.Required(Title, kind == CvSectionKind.Skills ? "Group" : "Name or title", 150),
         Subtitle = Guard.Optional(Subtitle, "Second line", 200),
         Place = Guard.Optional(Place, "Place or result", 100),
+        JobType = Guard.Optional(JobType, "Job type", 40),
         From = Guard.Optional(From, "From", 30),
         To = Guard.Optional(To, "To", 30),
         Url = Guard.Optional(Url, "Web address", 300),

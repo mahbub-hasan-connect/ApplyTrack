@@ -10,6 +10,9 @@ follow-ups, interviews, deadlines and offers to answer.
 ## What it does
 
 - **Applications** with search, filters, role types, sort, notes, recruiter details and the CV version you sent. A half-filled form is kept as a draft on the device.
+- **My Profile** with work experience, education, skills, projects, certifications and references. Details such as a home address or parents' names are optional and stay off a CV until you turn them on.
+- **CV versions** made from the profile or uploaded as PDF or Word. The page is shown while you edit it, and the browser saves it as PDF.
+- **A CV for each job**, copied from a version or the profile. It never changes them, and it is locked once you apply.
 - **Board** with a column for each status. Drag a card to another column, or use "Move to". Every move can be undone.
 - **Timeline** of every status change, with dates and notes.
 - **Interviews** with prep notes, likely questions, results and a calendar file. **STAR stories** to prepare answers.
@@ -19,7 +22,7 @@ follow-ups, interviews, deadlines and offers to answer.
 - **Offers** compared side by side, with the yearly total. Different currencies are never compared.
 - **Dashboard and insights**: response, interview and offer rate, applications per week, and which source works best.
 - **Export** of the filtered list to Excel or CSV.
-- **Settings**: name, profile photo, password, reminders, theme and CV versions.
+- **Settings**: name, profile photo, password, reminders and theme.
 - A public home page, a light and a dark theme, and a layout for phones.
 
 | | |
@@ -55,6 +58,9 @@ domain, so they hold for every caller and are tested without a database.
 
 **Privacy:** every query is limited to the signed-in user. Asking for someone else's data gives 404, the same answer as
 for data that does not exist. The integration tests check this with two users.
+
+**CV files:** a file is accepted by its content, not its name: PDF or Word, 5 MB each and 25 MB per user. Files are kept in
+the database, and only their owner can download them.
 
 **Sign-in:** a token works for seven days, but only with the password it was made with. Changing the password signs out
 every other device.

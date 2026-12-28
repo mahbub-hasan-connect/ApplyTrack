@@ -4,10 +4,11 @@ import Link from '@mui/material/Link'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import { applicationsApi, cvVersionsApi, offersApi } from '../api/endpoints'
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { applicationsApi, cvVersionsApi, cvsApi, offersApi } from '../api/endpoints'
 import type { Application, CvVersion, Interview } from '../api/types'
 import { ActionsMenu } from '../components/ActionsMenu'
+import { Choice, Choices, FileButton, MoreMenu, VersionDialog, useCvFile } from '../components/CvForms'
 import { DeleteDialog, FormDialog } from '../components/dialogs'
 import { FollowUps } from '../components/FollowUps'
 import { Icon, IconTile, type IconName } from '../components/Icon'
@@ -18,8 +19,9 @@ import { OfferDialog } from '../components/OfferDialog'
 import { Page } from '../components/Page'
 import { SelectField } from '../components/SelectField'
 import { useToast } from '../components/Toast'
-import { Card, CompanyMark, Facts, LoadError, Loading, StatusPill, Steps, TextBlock, cardSx, tabRowSx, tabSx, type Step } from '../components/ui'
+import { Card, CompanyMark, Facts, LoadError, Loading, Pill, StatusPill, Steps, TextBlock, cardSx, tabRowSx, tabSx, type Step } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
+import { formatSize } from '../cv'
 import { formatDate, formatDay, formatDayMonth, formatMoney, formatPay, formatTime, formatTimeRange, localDate } from '../format'
 import { BENEFITS, JOB_TYPE_LABELS, MODE_LABELS, ROLE_AREA_LABELS, SOURCE_LABELS, WORK_MODEL_LABELS, roundTitle, type Option } from '../labels'
 import { useLoad } from '../useLoad'
@@ -47,7 +49,8 @@ function Details({ application: a, onChanged, onReload }: Props & { onReload: ()
   const navigate = useNavigate()
   const { move, dialog } = useMoveStatus({ onChanged, askDetails: true })
   const actions = useInterviewActions(onReload)
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Overview')
+  const { hash } = useLocation()
+  const [tab, setTab] = useState<(typeof TABS)[number]>(() => TABS.find((name) => `#${name.toLowerCase()}` === hash) ?? 'Overview')
 
   /** The arrow keys go through the tabs, as in every tab list. */
   const onKeyDown = (event: KeyboardEvent) => {
@@ -61,7 +64,7 @@ function Details({ application: a, onChanged, onReload }: Props & { onReload: ()
   const contents: Record<(typeof TABS)[number], ReactNode> = {
     Overview: <Overview application={a} onShowNotes={() => setTab('Notes')} />,
     Timeline: <Steps steps={eventsOf(a)} />,
-    Documents: <Documents application={a} onChanged={onChanged} />,
+    Documents: <Documents application={a} onReload={onReload} />,
     Notes: <Notes key={a.notes} application={a} onChanged={onChanged} />,
   }
 
@@ -169,10 +172,14 @@ function nextStep(a: Application) {
   }
   const followUp = a.followUps.find((f) => f.doneAtUtc === null)
   if (followUp) return `${followUp.title}, ${formatDay(followUp.dueOn).replace(/^T/, 't')}`
-  return a.status === 'Saved' ? 'Send the application' : 'Wait for an answer'
+  if (a.status !== 'Saved') return 'Wait for an answer'
+  return a.cv || a.cvVersionId ? 'Send the application' : 'Prepare the CV'
 }
 
 const dayOf = (i: Interview) => localDate(new Date(i.startsAtUtc))
+
+/** What to call the CV of a job in a line of text. */
+const cvName = (a: Application) => a.cvVersionName ?? a.cv?.fileName ?? (a.cv && 'a CV made for this job')
 
 const shortUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 
@@ -190,7 +197,7 @@ function Overview({ application: a, onShowNotes }: { application: Application; o
     ['case', 'Job type', a.jobType && JOB_TYPE_LABELS[a.jobType]],
     ['grid', 'Role type', a.roleArea && ROLE_AREA_LABELS[a.roleArea]],
     ['send', 'Source', SOURCE_LABELS[a.source]],
-    ['file', 'CV used', a.cvVersionName],
+    ['file', 'CV used', cvName(a)],
     ['link', 'Job link', a.jobUrl && <WebLink href={a.jobUrl}>{shortUrl(a.jobUrl).length > 60 ? shortUrl(a.jobUrl).split('/')[0] : shortUrl(a.jobUrl)}</WebLink>],
     [
       'note',
@@ -237,7 +244,7 @@ function eventsOf(a: Application): Step[] {
     color: `status.${change.toStatus}`,
     title: change.toStatus === 'Saved' || change.toStatus === 'Applied' ? change.toStatus : `Moved to ${change.toStatus}`,
     when: formatDate(change.occurredOn),
-    text: [change.toStatus === 'Applied' && a.cvVersionName && `Sent with ${a.cvVersionName}`, change.note].filter(Boolean).join('. '),
+    text: [change.toStatus === 'Applied' && cvName(a) && `Sent with ${cvName(a)}`, change.note].filter(Boolean).join('. '),
   }))
   const done = a.followUps.flatMap((f) => {
     if (f.doneAtUtc === null) return []
@@ -248,50 +255,193 @@ function eventsOf(a: Application): Step[] {
   return [...interviews, ...moves, ...done].sort((x, y) => y.on.localeCompare(x.on))
 }
 
-function Documents({ application: a, onChanged }: Props) {
-  const { data, error, reload } = useLoad(cvVersionsApi.list, [])
-  const [changing, setChanging] = useState(false)
-  const used = data?.find((cv) => cv.id === a.cvVersionId)
-  if (error) return <LoadError message={error} onRetry={reload} />
+function Documents({ application: a, onReload }: { application: Application; onReload: () => Promise<void> }) {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const versions = useLoad(cvVersionsApi.list, [])
+  const [dialog, setDialog] = useState<'choose' | 'version' | 'remove' | null>(null)
+  const owner = `/applications/${a.id}` as const
+  const cv = a.cv
+  const isSent = a.timeline.some((change) => change.toStatus === 'Applied')
+
+  const run = async (action: () => Promise<unknown>) => {
+    try {
+      await action()
+      await onReload()
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Something went wrong.')
+    }
+  }
+  const upload = (file: File) => run(() => cvsApi.upload(owner, file))
+  const replacement = useCvFile(upload)
+
+  /** Opens the CV. Going back from it leads to this tab again. */
+  const open = (id: string, pdf = false) => {
+    navigate('#documents', { replace: true })
+    navigate(`/cvs/${id}${pdf ? '?pdf' : ''}`)
+  }
+
+  if (!cv)
+    return (
+      <>
+        {a.cvVersionName && (
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>
+              {isSent ? 'CV you sent' : 'CV you chose'}
+            </Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 16px', p: 2, border: 1, borderColor: 'divider', borderRadius: '12px' }}>
+              <IconTile name="file" size={42} />
+              <Box sx={{ flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>
+                <Typography variant="h3">{a.cvVersionName}</Typography>
+                <Typography variant="body2" sx={{ color: 'muted' }}>
+                  Only the name is saved here
+                </Typography>
+              </Box>
+              <Button size="small" variant="outlined" color="inherit" onClick={() => run(() => applicationsApi.change(a.id, { cvVersionId: null }))}>
+                Remove
+              </Button>
+            </Box>
+          </Box>
+        )}
+        <Typography variant="h3" component="h2">
+          {a.cvVersionName ? 'Add the CV itself' : 'Prepare a CV for this job'}
+        </Typography>
+        <Typography variant="body2" sx={{ mt: 0.5, mb: 1.75, color: 'text.secondary' }}>
+          The job gets its own copy. Your profile and your other CVs stay as they are.
+        </Typography>
+        <Choices>
+          <Choice icon="copy" title="Start from a version" text="Pick a saved CV, then change it for this job or use it as it is.">
+            <Button variant="contained" disabled={!versions.data?.length} onClick={() => setDialog('choose')}>
+              Choose a version
+            </Button>
+          </Choice>
+          <Choice icon="account" title="Start from My Profile" text="Choose what fits this job from everything in your profile.">
+            <Button
+              variant="outlined"
+              color="inherit"
+              onClick={async () => {
+                try {
+                  open((await cvsApi.make(owner, null)).id)
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : 'Something went wrong.')
+                }
+              }}
+            >
+              Make a CV
+            </Button>
+          </Choice>
+          <Choice icon="upload" title="Attach a file" text="A PDF or Word file you already have, up to 5 MB.">
+            <FileButton onFile={upload}>Upload</FileButton>
+          </Choice>
+        </Choices>
+        {versions.error && <LoadError message={versions.error} onRetry={versions.reload} />}
+        {dialog === 'choose' && versions.data && <ChooseVersionDialog application={a} versions={versions.data} onClose={() => setDialog(null)} onDone={onReload} onOpen={open} />}
+      </>
+    )
+
   return (
     <>
       <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>
-        CV you sent
+        {isSent ? 'CV you sent' : 'CV for this job'}
       </Typography>
-      {a.cvVersionId ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '12px' }}>
-          <IconTile name="file" size={42} />
-          <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            <Typography variant="h3">{a.cvVersionName}</Typography>
-            {used?.note && (
-              <Typography variant="body2" sx={{ color: 'muted' }}>
-                {used.note}
-              </Typography>
-            )}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 16px', p: 2, border: 1, borderColor: 'divider', borderRadius: '12px' }}>
+        <IconTile name="file" size={42} />
+        <Box sx={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            <Typography variant="h3">{cv.fileName ?? `CV for ${a.company}`}</Typography>
+            {isSent && a.appliedOn && <Pill color="good">Sent {formatDate(a.appliedOn)}</Pill>}
+            {!isSent && <Pill color="tint">Ready to send</Pill>}
           </Box>
+          <Typography variant="body2" sx={{ color: 'muted' }}>
+            {[cv.startedFrom && `Started from ${cv.startedFrom}`, cv.fileSize && formatSize(cv.fileSize)].filter(Boolean).join(', ') || 'Made for this job'}
+          </Typography>
         </Box>
-      ) : (
-        <Typography sx={{ color: 'text.secondary' }}>{data?.length === 0 ? 'You have no CV names yet.' : 'No CV is chosen for this application.'}</Typography>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          {cv.fileName ? (
+            <Button size="small" variant="outlined" color="inherit" startIcon={<Icon name="download" size={16} />} onClick={() => run(() => cvsApi.download(cv.id, cv.fileName!))}>
+              Download
+            </Button>
+          ) : (
+            <>
+              <Button size="small" variant="outlined" color="inherit" onClick={() => open(cv.id)}>
+                Open
+              </Button>
+              <Button size="small" variant="outlined" color="inherit" startIcon={<Icon name="download" size={16} />} onClick={() => open(cv.id, true)}>
+                PDF
+              </Button>
+            </>
+          )}
+          <MoreMenu
+            label="More actions for this CV"
+            items={[
+              cv.isLocked && { icon: 'edit', text: 'Unlock', onClick: () => void run(() => cvsApi.unlock(cv.id)) },
+              isSent && !cv.isLocked && { icon: 'lock', text: 'Lock', onClick: () => void run(() => cvsApi.lock(cv.id)) },
+              !cv.isLocked && cv.fileName && { icon: 'upload', text: 'Replace the file', onClick: replacement.open },
+              { icon: 'copy', text: 'Save as a CV version', onClick: () => setDialog('version') },
+              !cv.isLocked && { icon: 'trash', text: 'Remove from this job', danger: true, onClick: () => setDialog('remove') },
+            ]}
+          />
+          {replacement.input}
+        </Box>
+      </Box>
+      <Box sx={{ display: 'flex', gap: 1, mt: 1.5, fontSize: 14, lineHeight: '21px', color: 'text.secondary' }}>
+        <Icon name={cv.isLocked ? 'lock' : 'copy'} size={17} />
+        <span>
+          {cv.isLocked
+            ? 'This is the copy you sent, so it is locked. Later changes to My Profile or to a CV version do not change it. You can unlock it from the menu.'
+            : isSent
+              ? 'This CV is open for changes. Lock it again from the menu when it is the same as the one you sent.'
+              : 'This CV belongs only to this job. It is locked when you move the job to Applied.'}
+        </span>
+      </Box>
+      {dialog === 'version' && (
+        <VersionDialog
+          title="Save as a CV version"
+          onClose={() => setDialog(null)}
+          onSave={async (name, note) => {
+            await cvsApi.saveAsVersion(cv.id, name, note)
+            toast(`Saved as ${name}`)
+          }}
+        />
       )}
-      {data && data.length > 0 && (
-        <Button size="small" variant="outlined" color="inherit" onClick={() => setChanging(true)} sx={{ mt: 1.5 }}>
-          {a.cvVersionId ? 'Change CV' : 'Choose a CV'}
-        </Button>
+      {dialog === 'remove' && (
+        <DeleteDialog
+          title="Remove this CV?"
+          text="Only the copy of this job is deleted. My Profile and your CV versions stay. This cannot be undone."
+          onClose={() => setDialog(null)}
+          onDelete={async () => {
+            await cvsApi.remove(cv.id)
+            await onReload()
+          }}
+        />
       )}
-      <Typography variant="body2" sx={{ mt: 2, color: 'muted' }}>
-        CV names come from <Link component={RouterLink} to="/settings#cv-versions" underline="always" sx={{ color: 'tint.text' }}>Settings</Link>.
-      </Typography>
-      {changing && data && <CvDialog application={a} cvVersions={data} onClose={() => setChanging(false)} onChanged={onChanged} />}
     </>
   )
 }
 
-function CvDialog({ application: a, cvVersions, onClose, onChanged }: Props & { cvVersions: CvVersion[]; onClose: () => void }) {
-  const [id, setId] = useState(a.cvVersionId ?? '')
-  const options = cvVersions.filter((cv) => !cv.isArchived || cv.id === a.cvVersionId).map((cv): Option => [cv.id, cv.name])
+function ChooseVersionDialog({ application: a, versions, onClose, onDone, onOpen }: { application: Application; versions: CvVersion[]; onClose: () => void; onDone: () => Promise<void>; onOpen: (id: string) => void }) {
+  const toast = useToast()
+  const options = versions.filter((v) => !v.isArchived || v.id === a.cvVersionId).toSorted((x, y) => Number(y.document !== null) - Number(x.document !== null))
+  const [id, setId] = useState(options[0]?.id ?? '')
+  const chosen = options.find((v) => v.id === id)
+
+  const choose = async () => {
+    if (!chosen) return
+    if (chosen.document) {
+      const cv = await cvsApi.make(`/applications/${a.id}`, chosen.id)
+      if (cv.content) toast('This job has its own copy now', { label: 'Change it', onClick: () => onOpen(cv.id) })
+    } else {
+      await applicationsApi.change(a.id, { cvVersionId: chosen.id })
+    }
+    await onDone()
+  }
+
   return (
-    <FormDialog title="Which CV did you send?" submitLabel="Save" onClose={onClose} onSubmit={async () => onChanged(await applicationsApi.change(a.id, { cvVersionId: id || null }))}>
-      <SelectField name="usedCv" label="CV version" options={options} empty="None" value={id} onChange={(e) => setId(e.target.value)} />
+    <FormDialog title="Start from which version?" submitLabel="Use it" onClose={onClose} onSubmit={choose}>
+      <SelectField name="usedCv" label="CV version" options={options.map((v): Option => [v.id, v.document ? v.name : `${v.name} (name only)`])} value={id} onChange={(e) => setId(e.target.value)} />
+      <Typography variant="body2" sx={{ color: 'muted' }}>
+        {chosen?.document ? 'The job gets a copy. The version stays as it is.' : 'Only the name is remembered, because this version has no CV yet.'}
+      </Typography>
     </FormDialog>
   )
 }

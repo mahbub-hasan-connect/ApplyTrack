@@ -9,6 +9,9 @@ import type {
   CalendarEntry,
   ChangeStatus,
   CreateApplication,
+  CvContent,
+  CvDocument,
+  CvProfile,
   CvVersion,
   Dashboard,
   FollowUp,
@@ -121,4 +124,34 @@ export const cvVersionsApi = {
   archive: (id: string) => post<CvVersion>(`/cv-versions/${id}/archive`),
   restore: (id: string) => post<CvVersion>(`/cv-versions/${id}/restore`),
   remove: (id: string) => remove(`/cv-versions/${id}`),
+}
+
+export const profileApi = {
+  get: () => api<CvProfile>('/profile'),
+  /** The server refuses (409) when the profile was changed after `updatedAtUtc`. */
+  save: (content: CvContent, updatedAtUtc: string | null) => put<CvProfile>('/profile', { content, updatedAtUtc }),
+}
+
+/** The CV of a version or of an application. */
+export type CvOwner = `/cv-versions/${string}` | `/applications/${string}`
+
+const PDF = 'application/pdf'
+const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+export const cvsApi = {
+  /** Copies a version, or makes a CV from the profile. */
+  make: (owner: CvOwner, cvVersionId: string | null) => post<CvDocument>(`${owner}/cv`, { cvVersionId }),
+  // Windows without Word does not know the type of a .docx, so the name decides. The server looks at the content.
+  upload: async (owner: CvOwner, file: File) => {
+    const body = new Blob([file], { type: /\.docx$/i.test(file.name) ? WORD : PDF })
+    await send(`${owner}/cv/file`, { method: 'PUT', body, fileName: file.name })
+  },
+  get: (id: string) => api<CvDocument>(`/cvs/${id}`),
+  save: (id: string, content: CvContent, updatedAtUtc?: string) => put<CvDocument>(`/cvs/${id}`, { content, updatedAtUtc }),
+  remove: (id: string) => remove(`/cvs/${id}`),
+  lock: (id: string) => post<CvDocument>(`/cvs/${id}/lock`),
+  unlock: (id: string) => post<CvDocument>(`/cvs/${id}/unlock`),
+  saveAsVersion: (id: string, name: string, note: string) => post<void>(`/cvs/${id}/save-as-version`, { name, note }),
+  photo: async (id: string) => (await send(`/cvs/${id}/photo`)).blob(),
+  download: (id: string, fileName: string) => download(`/cvs/${id}/file`, fileName),
 }

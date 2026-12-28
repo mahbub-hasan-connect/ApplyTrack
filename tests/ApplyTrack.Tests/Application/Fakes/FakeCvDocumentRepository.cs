@@ -24,6 +24,8 @@ internal sealed class FakeCvDocumentRepository : ICvDocumentRepository
 
     public Task<CvDocumentSummary?> SummaryForApplicationAsync(JobApplication application, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+    public Task<IReadOnlySet<Guid>> ListApplicationsWithCvAsync(Guid userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
     public Task<CvFile?> FindFileAsync(Guid userId, Guid fileId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<long> CountBytesAsync(Guid userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
