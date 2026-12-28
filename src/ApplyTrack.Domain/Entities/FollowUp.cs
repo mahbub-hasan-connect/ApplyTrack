@@ -31,7 +31,7 @@ public sealed class FollowUp : BaseEntity
     public void Update(string? title, DateOnly dueOn)
     {
         Title = Guard.Required(title, "Title", TitleMaxLength);
-        DueOn = dueOn == default ? throw new DomainException("Due date is required.") : dueOn;
+        DueOn = dueOn == default ? throw new DomainException("Due date is required.") : Guard.Day(dueOn, "Due date");
     }
 
     /// <summary>Ticks it off. Ticking it again keeps the first time.</summary>

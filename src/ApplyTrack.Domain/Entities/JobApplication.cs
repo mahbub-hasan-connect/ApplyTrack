@@ -402,7 +402,7 @@ public sealed class JobApplication : BaseEntity
 
         Currency = Currencies.Check(details.Currency);
         Source = Guard.Defined(details.Source, "Source");
-        DeadlineOn = details.DeadlineOn;
+        DeadlineOn = details.DeadlineOn is { } deadline ? Guard.Day(deadline, "Deadline") : null;
         CvVersionId = details.CvVersionId;
         Notes = Guard.Optional(details.Notes, "Notes", NotesMaxLength);
         RecruiterName = Guard.Optional(details.RecruiterName, "Recruiter name", NameMaxLength);
@@ -419,6 +419,7 @@ public sealed class JobApplication : BaseEntity
 
     private static void EnsureNotFuture(DateOnly date, DateOnly today, string fieldName)
     {
+        Guard.Day(date, fieldName);
         if (date > today)
         {
             throw new DomainException($"{fieldName} cannot be in the future.");

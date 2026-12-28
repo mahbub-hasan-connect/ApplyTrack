@@ -90,8 +90,8 @@ public sealed class Offer : BaseEntity
 
         Currency = Currencies.Check(details.Currency);
         YearlyBonus = Guard.Money(details.YearlyBonus, "Yearly bonus");
-        StartsOn = details.StartsOn;
-        DecideBy = details.DecideBy;
+        StartsOn = details.StartsOn is { } start ? Guard.Day(start, "Start date") : null;
+        DecideBy = details.DecideBy is { } last ? Guard.Day(last, "Last day to answer") : null;
         HasHealthInsurance = details.HasHealthInsurance;
         HasProvidentFund = details.HasProvidentFund;
         HasPaidLeave = details.HasPaidLeave;

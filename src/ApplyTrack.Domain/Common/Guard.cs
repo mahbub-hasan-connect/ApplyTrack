@@ -11,6 +11,9 @@ internal static class Guard
     /// <summary>The largest amount a decimal(12,2) column can hold.</summary>
     private const decimal MaxMoney = 9_999_999_999.99m;
 
+    private const int MinYear = 2000;
+    private const int MaxYear = 2100;
+
     /// <summary>Text that must be present. Returns it trimmed.</summary>
     public static string Required(string? value, string fieldName, int maxLength) =>
         Optional(value, fieldName, maxLength) ?? throw new DomainException($"{fieldName} is required.");
@@ -73,6 +76,12 @@ internal static class Guard
             ? decimal.Round(value, 2)
             : throw new DomainException($"{fieldName} is too large.");
     }
+
+    /// <summary>A day in a year that makes sense. A mistyped year like 0001 would break every calculation with it.</summary>
+    public static DateOnly Day(DateOnly value, string fieldName) =>
+        value.Year is >= MinYear and <= MaxYear
+            ? value
+            : throw new DomainException($"{fieldName} must be in a year from {MinYear} to {MaxYear}.");
 
     /// <summary>A value that must be one of the names in its enum.</summary>
     public static T Defined<T>(T value, string fieldName)

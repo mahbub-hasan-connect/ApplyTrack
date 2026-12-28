@@ -61,7 +61,7 @@ public sealed class ApplicationMetricsTests
     public void Weekly_numbers_go_back_to_the_first_application_but_not_forever()
     {
         var old = ExampleApplications.New("A", JobSource.Other, new(2026, 1, 1));
-        var typo = ExampleApplications.New("B", JobSource.Other, new(1926, 1, 1));
+        var typo = ExampleApplications.New("B", JobSource.Other, new(2000, 1, 1));
 
         Assert.Equal(new DateOnly(2025, 12, 28), ApplicationMetrics.PerWeek([old], _ => ExampleApplications.Today, ExampleApplications.Today)[0].StartsOn);
         Assert.Equal(ApplicationMetrics.MaxWeeks, ApplicationMetrics.PerWeek([old, typo], _ => ExampleApplications.Today, ExampleApplications.Today).Count);

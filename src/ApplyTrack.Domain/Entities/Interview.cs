@@ -80,6 +80,7 @@ public sealed class Interview : BaseEntity
             throw new DomainException("Date and time are required.");
         }
 
+        Guard.Day(DateOnly.FromDateTime(details.StartsAtUtc), "Interview date");
         if (details.DurationMinutes is < MinDurationMinutes or > MaxDurationMinutes)
         {
             throw new DomainException($"Duration must be {MinDurationMinutes} to {MaxDurationMinutes} minutes.");
