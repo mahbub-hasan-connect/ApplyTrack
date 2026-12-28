@@ -168,9 +168,6 @@ function AccountMenu() {
         <Typography component="li" variant="body2" sx={{ px: 1.25, py: 1, color: 'muted', maxWidth: 240, overflowWrap: 'anywhere' }}>
           {user?.fullName}
         </Typography>
-        <MenuItem component={Link} to="/settings">
-          Settings
-        </MenuItem>
         <MenuItem onClick={signOut}>Sign out</MenuItem>
       </Menu>
     </Box>
