@@ -4,6 +4,7 @@ import TextField, { type TextFieldProps } from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ApiError } from '../api/client'
 import { applicationsApi, cvVersionsApi } from '../api/endpoints'
 import type { Application, ApplicationFields, ApplicationStatus, CvVersion, JobSource, JobType, RoleArea, WorkModel } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -16,7 +17,7 @@ import { useToast } from '../components/Toast'
 import { Card, ChoiceField, LoadError, Loading, StatusDot, TwoColumns, cardSx } from '../components/ui'
 import { clearDraft, draftKey, readDraft, saveDraft, type FormValues } from '../drafts'
 import { currencyName, followUpDay, formatDate, today, toNumber } from '../format'
-import { CURRENCIES, JOB_TYPE_LABELS, ROLE_AREA_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, optionsOf, sameOptions, type Option } from '../labels'
+import { CURRENCIES, JOB_TYPE_LABELS, ROLE_AREA_LABELS, SOURCE_LABELS, STATUSES, WORK_MODEL_LABELS, canStartAs, optionsOf, sameOptions, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
 /** "Add application" and "Edit application". */
@@ -33,7 +34,7 @@ export function ApplicationFormPage() {
       subtitle={!id ? 'Only the company and the role are required.' : data?.application ? `${data.application.company}, ${data.application.role}` : ' '}
       showAdd={false}
     >
-      {error ? <LoadError message={error} onRetry={reload} /> : !data ? <Loading /> : <ApplicationForm key={id ?? 'new'} {...data} />}
+      {error ? <LoadError message={error} onRetry={reload} /> : !data ? <Loading /> : <ApplicationForm key={data.application ? data.application.id + data.application.updatedAtUtc : 'new'} {...data} onReload={reload} />}
     </Page>
   )
 }
@@ -80,12 +81,12 @@ function findErrors(v: FormValues) {
   return errors
 }
 
-function ApplicationForm({ application, cvVersions }: { application: Application | null; cvVersions: CvVersion[] }) {
+function ApplicationForm({ application, cvVersions, onReload }: { application: Application | null; cvVersions: CvVersion[]; onReload: () => Promise<void> }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   // The plus sign of a board column opens this page with its status chosen.
   const [params] = useSearchParams()
-  const wanted = STATUSES.find((s) => s === params.get('status'))
+  const wanted = STATUSES.find((s) => s === params.get('status') && canStartAs(s))
   const toast = useToast()
 
   const key = draftKey(user!.id, application?.id)
@@ -95,6 +96,8 @@ function ApplicationForm({ application, cvVersions }: { application: Application
   const [touched, setTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  // The application was changed elsewhere after this form was opened, so the user chooses which version stays.
+  const [conflict, setConflict] = useState(false)
   const [remind, setRemind] = useState(true)
   const [busy, setBusy] = useState(false)
 
@@ -123,8 +126,12 @@ function ApplicationForm({ application, cvVersions }: { application: Application
     setValues(toValues(application))
   }
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
+    void save()
+  }
+
+  const save = async (overwrite = false) => {
     setSubmitted(true)
     const firstError = Object.keys(findErrors(values))[0]
     if (firstError) {
@@ -134,6 +141,7 @@ function ApplicationForm({ application, cvVersions }: { application: Application
 
     setBusy(true)
     setProblem(null)
+    setConflict(false)
     try {
       const saved = isNew
         ? await applicationsApi.create({
@@ -143,14 +151,22 @@ function ApplicationForm({ application, cvVersions }: { application: Application
             statusOn: status === 'Saved' || status === 'Applied' ? null : values.statusOn || null,
             followUpOn: status === 'Applied' && remind ? followUpOn : null,
           })
-        : await applicationsApi.update(application.id, toFields(values))
+        : await applicationsApi.update(application.id, toFields(values), overwrite ? undefined : startedFrom)
       clearDraft(key)
       toast('Application saved')
       navigate(`/applications/${saved.id}`, { replace: true })
     } catch (e) {
       setProblem(e instanceof Error ? e.message : 'Could not save.')
+      setConflict(!isNew && e instanceof ApiError && e.status === 409)
       setBusy(false)
     }
+  }
+
+  const loadNewVersion = () => {
+    discard()
+    setProblem(null)
+    setConflict(false)
+    void onReload()
   }
 
   const text = (name: string, label: ReactNode, maxLength: number, more: TextFieldProps = {}) => (
@@ -212,7 +228,7 @@ function ApplicationForm({ application, cvVersions }: { application: Application
 
             <Card tile="send" title="Application" subtitle="Dates, source and CV">
               <TwoColumns>
-                {isNew && select('status', 'Status', sameOptions(STATUSES.filter((s) => s !== 'Withdrawn')), { start: <StatusDot status={status} /> })}
+                {isNew && select('status', 'Status', sameOptions(STATUSES.filter(canStartAs)), { start: <StatusDot status={status} /> })}
                 {(isNew ? status !== 'Saved' : application.appliedOn !== null) && date('appliedOn', 'Applied on', true)}
                 {isNew && status !== 'Saved' && status !== 'Applied' && date('statusOn', `Moved to ${status} on`, true)}
                 {date('deadlineOn', 'Deadline')}
@@ -259,6 +275,16 @@ function ApplicationForm({ application, cvVersions }: { application: Application
               )
             )}
           </Box>
+          {conflict && (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              <Button variant="outlined" color="inherit" onClick={loadNewVersion}>
+                Load the new version
+              </Button>
+              <Button variant="outlined" color="error" disabled={busy} onClick={() => void save(true)}>
+                Save mine anyway
+              </Button>
+            </Box>
+          )}
           <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
             <Button variant="outlined" color="inherit" onClick={() => navigate(application ? `/applications/${application.id}` : '/applications')}>
               Cancel

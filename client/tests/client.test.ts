@@ -60,6 +60,19 @@ test('a refused token ends the session, a wrong password does not', async () => 
   assert.equal(expired, 1)
 })
 
+test('a late answer to the token of an old password does not end the new session', async () => {
+  session.set(signedIn)
+  globalThis.fetch = async () => {
+    session.set({ ...signedIn, token: 'new-token' })
+    return new Response(null, { status: 401 })
+  }
+
+  await failure(api('/notifications'))
+
+  assert.equal(expired, 0)
+  assert.equal(session.get()?.token, 'new-token')
+})
+
 test('errors become one readable sentence', async () => {
   answer(400, { title: 'One or more validation errors occurred.', errors: { Email: ['Email is wrong.'], Name: ['Name is required.'] } })
   assert.deepEqual(await failure(api('/x')), [400, 'Email is wrong. Name is required.'])

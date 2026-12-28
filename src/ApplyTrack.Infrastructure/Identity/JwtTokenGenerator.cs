@@ -15,7 +15,7 @@ internal sealed class JwtTokenGenerator(IOptions<JwtSettings> jwtOptions, TimePr
     private readonly JwtSettings _settings = jwtOptions.Value;
 
     /// <inheritdoc />
-    public (string Token, DateTime ExpiresAtUtc) GenerateToken(Guid userId, string email)
+    public (string Token, DateTime ExpiresAtUtc) GenerateToken(Guid userId, string email, string sessionKey)
     {
         var expiresAtUtc = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_settings.ExpiryMinutes);
 
@@ -25,6 +25,7 @@ internal sealed class JwtTokenGenerator(IOptions<JwtSettings> jwtOptions, TimePr
             new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, email),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim(JwtSettings.SessionKeyClaim, sessionKey),
         ];
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));

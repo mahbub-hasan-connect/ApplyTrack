@@ -22,14 +22,14 @@ public sealed class AuthService(IUserAccountService accounts, IJwtTokenGenerator
         var result = await accounts.CreateAsync(request.FullName.Trim(), request.Email.Trim(), request.Password);
         return result.Account is null
             ? throw new DomainException(string.Join(" ", result.Errors))
-            : IssueToken(result.Account);
+            : await IssueTokenAsync(result.Account);
     }
 
     /// <summary>Signs in. Returns null for any failure, so the caller cannot tell which part was wrong.</summary>
     public async Task<AuthResponse?> LoginAsync(LoginRequest request)
     {
         var account = await accounts.CheckPasswordAsync(request.Email.Trim(), request.Password);
-        return account is null ? null : IssueToken(account);
+        return account is null ? null : await IssueTokenAsync(account);
     }
 
     /// <summary>The signed-in person's details.</summary>
@@ -40,15 +40,19 @@ public sealed class AuthService(IUserAccountService accounts, IJwtTokenGenerator
     public async Task<UserAccount> UpdateMeAsync(Guid userId, UpdateMeRequest request) =>
         await accounts.RenameAsync(userId, request.FullName.Trim()) ?? throw new NotFoundException("Account not found.");
 
-    /// <summary>Changes the signed-in person's password.</summary>
+    /// <summary>
+    /// Changes the signed-in person's password. Every token from before stops working, so the answer has a new one.
+    /// </summary>
     /// <exception cref="DomainException">When the current password is wrong or the new one is too weak.</exception>
-    public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
+    public async Task<AuthResponse> ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
     {
         var errors = await accounts.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
         if (errors.Count > 0)
         {
             throw new DomainException(string.Join(" ", errors));
         }
+
+        return await IssueTokenAsync(await GetMeAsync(userId));
     }
 
     /// <summary>The signed-in person's photo.</summary>
@@ -80,9 +84,10 @@ public sealed class AuthService(IUserAccountService accounts, IJwtTokenGenerator
         : content.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? "image/png"
         : null;
 
-    private AuthResponse IssueToken(UserAccount account)
+    private async Task<AuthResponse> IssueTokenAsync(UserAccount account)
     {
-        var (token, expiresAtUtc) = tokens.GenerateToken(account.Id, account.Email);
+        var sessionKey = await accounts.FindSessionKeyAsync(account.Id) ?? throw new NotFoundException("Account not found.");
+        var (token, expiresAtUtc) = tokens.GenerateToken(account.Id, account.Email, sessionKey);
         return new AuthResponse(token, expiresAtUtc, account);
     }
 }

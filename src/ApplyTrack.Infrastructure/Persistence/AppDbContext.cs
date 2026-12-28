@@ -71,6 +71,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
             modelBuilder.Entity(entityType.ClrType)
                 .Property(nameof(BaseEntity.Id))
                 .ValueGeneratedNever();
+
+            // Of two saves at the same moment only the first one counts. The second one fails instead of undoing it.
+            // Settings are single switches where the last press should win, so they are left out.
+            modelBuilder.Entity(entityType.ClrType)
+                .Property(nameof(BaseEntity.UpdatedAtUtc))
+                .IsConcurrencyToken(entityType.ClrType != typeof(ReminderSettings));
         }
     }
 

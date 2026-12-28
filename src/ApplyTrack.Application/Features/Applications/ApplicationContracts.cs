@@ -106,7 +106,14 @@ public sealed record CreateApplicationRequest : ApplicationFields
 }
 
 /// <summary>Body of "edit an application". The status has its own endpoint.</summary>
-public sealed record UpdateApplicationRequest : ApplicationFields;
+public sealed record UpdateApplicationRequest : ApplicationFields
+{
+    /// <summary>
+    /// The "last change" of the application when the form was opened. When it was changed since then, nothing is
+    /// saved and the answer is 409. Null saves in any case.
+    /// </summary>
+    public DateTime? UpdatedAtUtc { get; init; }
+}
 
 /// <summary>Body of "change the status".</summary>
 /// <param name="Status">The new status.</param>

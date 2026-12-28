@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using ApplyTrack.Application.Common.Exceptions;
 using ApplyTrack.Application.Common.Interfaces;
 using ApplyTrack.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -10,11 +13,23 @@ namespace ApplyTrack.Infrastructure.Identity;
 /// <param name="dbContext">Stores the profile photos.</param>
 internal sealed class UserAccountService(UserManager<ApplicationUser> userManager, AppDbContext dbContext) : IUserAccountService
 {
+    private const string EmailTaken = "This email is already registered.";
+
     /// <inheritdoc />
     public async Task<AccountCreationResult> CreateAsync(string fullName, string email, string password)
     {
         var user = new ApplicationUser { UserName = email, Email = email, FullName = fullName };
-        var result = await userManager.CreateAsync(user, password);
+        IdentityResult result;
+        try
+        {
+            result = await userManager.CreateAsync(user, password);
+        }
+        catch (DbUpdateException exception) when (DatabaseConflict.Is(exception))
+        {
+            // Two sign-ups with the same email at the same moment: the database lets only one in.
+            return new AccountCreationResult(null, [EmailTaken]);
+        }
+
         if (result.Succeeded)
         {
             return new AccountCreationResult(ToAccount(user), []);
@@ -22,7 +37,7 @@ internal sealed class UserAccountService(UserManager<ApplicationUser> userManage
 
         // Identity reports a taken email twice (as user name and as email), so say it once.
         var errors = result.Errors
-            .Select(e => e.Code.StartsWith("Duplicate", StringComparison.Ordinal) ? "This email is already registered." : e.Description)
+            .Select(e => e.Code.StartsWith("Duplicate", StringComparison.Ordinal) ? EmailTaken : e.Description)
             .Distinct()
             .ToList();
         return new AccountCreationResult(null, errors);
@@ -64,7 +79,7 @@ internal sealed class UserAccountService(UserManager<ApplicationUser> userManage
         }
 
         user.FullName = fullName;
-        await userManager.UpdateAsync(user);
+        await SaveAsync(user);
         return ToAccount(user);
     }
 
@@ -91,6 +106,14 @@ internal sealed class UserAccountService(UserManager<ApplicationUser> userManage
         await userManager.ResetAccessFailedCountAsync(user);
         var result = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
         return result.Errors.Select(e => e.Description).ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> FindSessionKeyAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        // Identity gives an account a new stamp with every password. Only its hash leaves the server.
+        var stamp = await dbContext.Users.Where(u => u.Id == userId).Select(u => u.SecurityStamp).SingleOrDefaultAsync(cancellationToken);
+        return stamp is null ? null : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(stamp)));
     }
 
     /// <inheritdoc />
@@ -128,8 +151,17 @@ internal sealed class UserAccountService(UserManager<ApplicationUser> userManage
 
         // The account and the photo share one database context, so both are saved together.
         user.PhotoId = photo is null ? null : Guid.NewGuid();
-        await userManager.UpdateAsync(user);
+        await SaveAsync(user);
         return ToAccount(user);
+    }
+
+    /// <summary>Identity reports a change made elsewhere at the same moment as a failed result, not as an exception.</summary>
+    private async Task SaveAsync(ApplicationUser user)
+    {
+        if (!(await userManager.UpdateAsync(user)).Succeeded)
+        {
+            throw new ConflictException("Your account was changed at the same moment. Reload the page and try again.");
+        }
     }
 
     private static UserAccount ToAccount(ApplicationUser user) => new(user.Id, user.FullName, user.Email!, user.PhotoId);

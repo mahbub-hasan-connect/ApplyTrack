@@ -10,6 +10,7 @@ public interface IJwtTokenGenerator
     /// <summary>Creates a signed JWT for the given user.</summary>
     /// <param name="userId">The user's unique id (becomes the token's subject claim).</param>
     /// <param name="email">The user's email, included as a claim.</param>
+    /// <param name="sessionKey">The account's current <see cref="IUserAccountService.FindSessionKeyAsync"/>.</param>
     /// <returns>The encoded token string and the UTC instant it stops being valid.</returns>
-    (string Token, DateTime ExpiresAtUtc) GenerateToken(Guid userId, string email);
+    (string Token, DateTime ExpiresAtUtc) GenerateToken(Guid userId, string email, string sessionKey);
 }

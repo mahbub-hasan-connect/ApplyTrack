@@ -68,6 +68,11 @@ public sealed class ApplicationService(
         CancellationToken cancellationToken = default)
     {
         var application = await RequireAsync(userId, applicationId, cancellationToken);
+        if (request.UpdatedAtUtc is { } opened && opened.ToUniversalTime() != application.UpdatedAtUtc)
+        {
+            throw new ConflictException("This job was changed in another tab or on another device after you opened it. Your changes are not saved yet.");
+        }
+
         await EnsureOwnCvVersionAsync(userId, request.CvVersionId, cancellationToken);
 
         application.Update(request.ToDetails(), request.AppliedOn, Today);

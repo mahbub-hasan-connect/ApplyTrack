@@ -56,6 +56,12 @@ domain, so they hold for every caller and are tested without a database.
 **Privacy:** every query is limited to the signed-in user. Asking for someone else's data gives 404, the same answer as
 for data that does not exist. The integration tests check this with two users.
 
+**Sign-in:** a token works for seven days, but only with the password it was made with. Changing the password signs out
+every other device.
+
+**Two tabs or devices:** an edit that started before another change is not saved in silence. The form says so, and the user
+chooses which version stays.
+
 **Dates:** "today" is always the day in Bangladesh (UTC+6). Times are stored in UTC.
 
 ## Run it
@@ -91,10 +97,10 @@ Add `-SecondOffer -MoreSamples` for 27 made-up applications in every status, wit
 dotnet test
 ```
 
-178 tests: 123 unit and 55 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
+191 tests: 130 unit and 61 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
 the end. Set `APPLYTRACK_TEST_DB` to use another server; the database name must end in `TestDb`.
 
-For the client, in `client`: `npm test` (17 tests), `npm run build` and `npm run lint`.
+For the client, in `client`: `npm test` (18 tests), `npm run build` and `npm run lint`.
 
 ## Put it on a server
 

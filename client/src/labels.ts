@@ -75,5 +75,8 @@ export const sameOptions = (values: string[]): Option[] => values.map((v) => [v,
 export const moveTargets = (status: ApplicationStatus, appliedOn: string | null) =>
   STATUSES.filter((to) => to !== status && to !== 'Saved' && !(to === 'Rejected' && appliedOn === null))
 
+/** A new application can start anywhere except as Withdrawn. The server has the same rule. */
+export const canStartAs = (status: ApplicationStatus) => status !== 'Withdrawn'
+
 /** True for the reminder the app makes itself, which only says "Follow up with ...". */
 export const isUsualFollowUp = (title: string, company: string) => title === `Follow up with ${company}`

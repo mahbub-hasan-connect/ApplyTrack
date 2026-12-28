@@ -42,13 +42,10 @@ public sealed class AuthController(AuthService authService) : ControllerBase
     public async Task<ActionResult<UserAccount>> UpdateMe(UpdateMeRequest request) =>
         Ok(await authService.UpdateMeAsync(User.GetUserId(), request));
 
-    /// <summary>Changes the signed-in person's password.</summary>
+    /// <summary>Changes the password. Every other device is signed out, and this one continues with the new token.</summary>
     [HttpPut("me/password")]
-    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
-    {
-        await authService.ChangePasswordAsync(User.GetUserId(), request);
-        return NoContent();
-    }
+    public async Task<ActionResult<AuthResponse>> ChangePassword(ChangePasswordRequest request) =>
+        Ok(await authService.ChangePasswordAsync(User.GetUserId(), request));
 
     /// <summary>The signed-in person's own photo. Nobody else can ask for it.</summary>
     [HttpGet("me/photo")]

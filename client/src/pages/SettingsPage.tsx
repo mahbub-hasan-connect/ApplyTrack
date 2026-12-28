@@ -194,7 +194,7 @@ function Photo() {
 }
 
 function Security() {
-  const { user } = useAuth()
+  const { user, signIn } = useAuth()
   const toast = useToast()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -214,12 +214,12 @@ function Security() {
     }
     setBusy(true)
     try {
-      await authApi.changePassword(current, next)
+      signIn(await authApi.changePassword(current, next))
       setCurrent('')
       setNext('')
       setAgain('')
       setSubmitted(false)
-      toast('Password changed')
+      toast('Password changed. Other devices are signed out.')
     } catch (e) {
       setError(messageOf(e))
     } finally {

@@ -37,7 +37,8 @@ export async function send(path: string, options: { method?: string; body?: unkn
   }
 
   // A 401 without a token is only a wrong password, so it must not count as an expired session.
-  if (response.status === 401 && token) onSessionExpired()
+  // After a password change, a slow answer to the old token must not end the new session.
+  if (response.status === 401 && token && session.get()?.token === token) onSessionExpired()
   if (!response.ok) throw new ApiError(response.status, await readError(response))
   return response
 }

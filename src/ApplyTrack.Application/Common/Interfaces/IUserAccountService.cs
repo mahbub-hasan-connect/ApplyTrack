@@ -44,6 +44,12 @@ public interface IUserAccountService
     /// </summary>
     Task<IReadOnlyList<string>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 
+    /// <summary>
+    /// A value that changes with the password, or null when the account does not exist. Every token carries it,
+    /// so a token from before a password change is no longer accepted.
+    /// </summary>
+    Task<string?> FindSessionKeyAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>The profile photo, or null when there is none.</summary>
     Task<ProfilePhoto?> FindPhotoAsync(Guid userId, CancellationToken cancellationToken = default);
 

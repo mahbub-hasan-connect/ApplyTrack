@@ -57,7 +57,9 @@ public sealed class AccessTests(ApiFixture api)
     [Fact]
     public async Task Only_a_token_made_by_this_api_that_is_still_valid_is_accepted()
     {
-        var userId = (await (await api.NewUserAsync()).ReadAsync<UserAccount>("/api/auth/me")).Id;
+        var user = await api.NewUserAsync();
+        var userId = (await user.ReadAsync<UserAccount>("/api/auth/me")).Id;
+        var session = new JwtSecurityTokenHandler().ReadJwtToken(user.DefaultRequestHeaders.Authorization!.Parameter).Claims.Single(c => c.Type == "session").Value;
 
         Assert.Equal(HttpStatusCode.OK, await StatusWith(Token()));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusWith(Token(key: new string('x', 64))));
@@ -65,14 +67,15 @@ public sealed class AccessTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusWith(Token(issuer: "Someone")));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusWith(Token(audience: "Something")));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusWith(Token(expiresInMinutes: -2)));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusWith(Token(sessionKey: "of an old password")));
 
-        string Token(string? key = "", string issuer = "ApplyTrack", string audience = "ApplyTrackClients", int expiresInMinutes = 5)
+        string Token(string? key = "", string issuer = "ApplyTrack", string audience = "ApplyTrackClients", int expiresInMinutes = 5, string? sessionKey = null)
         {
             var signature = key is null
                 ? null
                 : new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key.Length == 0 ? ApiFixture.JwtKey : key)), SecurityAlgorithms.HmacSha256);
             return new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
-                issuer, audience, [new Claim(ClaimTypes.NameIdentifier, userId.ToString())],
+                issuer, audience, [new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim("session", sessionKey ?? session)],
                 expires: DateTime.UtcNow.AddMinutes(expiresInMinutes), signingCredentials: signature));
         }
 

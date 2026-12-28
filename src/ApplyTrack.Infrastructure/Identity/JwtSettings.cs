@@ -11,6 +11,9 @@ public sealed class JwtSettings
     /// <summary>Name of the configuration section this binds from.</summary>
     public const string SectionName = "Jwt";
 
+    /// <summary>The claim that ties a token to the account's current password.</summary>
+    public const string SessionKeyClaim = "session";
+
     /// <summary>Who issued the token; checked against incoming tokens on every request.</summary>
     public string Issuer { get; init; } = string.Empty;
 

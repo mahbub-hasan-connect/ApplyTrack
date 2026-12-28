@@ -36,7 +36,8 @@ export const authApi = {
   signUp: (fullName: string, email: string, password: string) => post<AuthResponse>('/auth/signup', { fullName, email, password }),
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
   me: () => api<UserAccount>('/auth/me'),
-  changePassword: (currentPassword: string, newPassword: string) => put<void>('/auth/me/password', { currentPassword, newPassword }),
+  /** Signs out every other device. The answer has the token to go on with here. */
+  changePassword: (currentPassword: string, newPassword: string) => put<AuthResponse>('/auth/me/password', { currentPassword, newPassword }),
   photo: async () => (await send('/auth/me/photo')).blob(),
   setPhoto: (file: File) => put<UserAccount>('/auth/me/photo', file),
   removePhoto: () => remove<UserAccount>('/auth/me/photo'),
@@ -47,12 +48,13 @@ export const applicationsApi = {
   list: (query: URLSearchParams) => api<ApplicationList>(`/applications?${query}`),
   get: (id: string) => api<Application>(`/applications/${id}`),
   create: (fields: CreateApplication) => post<Application>('/applications', fields),
-  update: (id: string, fields: ApplicationFields): Promise<Application> => put<Application>(`/applications/${id}`, fields),
+  /** With `updatedAtUtc`, the server refuses (409) when the application was changed after that. Without it, this save always wins. */
+  update: (id: string, fields: ApplicationFields, updatedAtUtc?: string): Promise<Application> => put<Application>(`/applications/${id}`, { ...fields, updatedAtUtc }),
   /** Changes a few fields. The others are read again first, so a change made elsewhere is not undone. */
   change: async (id: string, fields: Partial<ApplicationFields>) => {
-    const { company, role, jobUrl, location, jobType, workModel, roleArea, salaryMin, salaryMax, currency, source, appliedOn, deadlineOn, cvVersionId, notes, recruiterName, recruiterEmail, recruiterPhone, recruiterLinkedIn } =
+    const { company, role, jobUrl, location, jobType, workModel, roleArea, salaryMin, salaryMax, currency, source, appliedOn, deadlineOn, cvVersionId, notes, recruiterName, recruiterEmail, recruiterPhone, recruiterLinkedIn, updatedAtUtc } =
       await applicationsApi.get(id)
-    return applicationsApi.update(id, { company, role, jobUrl, location, jobType, workModel, roleArea, salaryMin, salaryMax, currency, source, appliedOn, deadlineOn, cvVersionId, notes, recruiterName, recruiterEmail, recruiterPhone, recruiterLinkedIn, ...fields })
+    return applicationsApi.update(id, { company, role, jobUrl, location, jobType, workModel, roleArea, salaryMin, salaryMax, currency, source, appliedOn, deadlineOn, cvVersionId, notes, recruiterName, recruiterEmail, recruiterPhone, recruiterLinkedIn, ...fields }, updatedAtUtc)
   },
   remove: (id: string) => remove(`/applications/${id}`),
   changeStatus: (id: string, change: ChangeStatus) => post<Application>(`/applications/${id}/status`, change),

@@ -16,7 +16,7 @@ import { SelectField } from '../components/SelectField'
 import { EmptyState, LoadError, Loading, StatusDot } from '../components/ui'
 import { useMoveStatus } from '../components/useMoveStatus'
 import { formatMoney, formatShort, formatWhen, isClose, localDate } from '../format'
-import { ROLE_AREA_LABELS, STATUSES, moveTargets, type Option } from '../labels'
+import { ROLE_AREA_LABELS, STATUSES, canStartAs, moveTargets, type Option } from '../labels'
 import { useLoad } from '../useLoad'
 
 const SUBTITLE = 'Drag a card to move it. Click a card to open the job.'
@@ -235,9 +235,11 @@ function Column({ status, count, forbidden, children }: ColumnProps & { children
         <Box component="span" sx={{ fontSize: 13, color: 'muted' }}>
           {count}
         </Box>
-        <IconButton component={RouterLink} to={`/applications/new?status=${status}`} aria-label={`Add application to ${status}`} sx={{ ml: 'auto', mr: -0.75, width: 28, height: 28, borderRadius: '7px', color: 'text.secondary' }}>
-          <Icon name="add" size={16} />
-        </IconButton>
+        {canStartAs(status) && (
+          <IconButton component={RouterLink} to={`/applications/new?status=${status}`} aria-label={`Add application to ${status}`} sx={{ ml: 'auto', mr: -0.75, width: 28, height: 28, borderRadius: '7px', color: 'text.secondary' }}>
+            <Icon name="add" size={16} />
+          </IconButton>
+        )}
       </Box>
       {children}
     </Box>

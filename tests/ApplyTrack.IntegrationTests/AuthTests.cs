@@ -107,10 +107,26 @@ public sealed class AuthTests(ApiFixture api)
 
         await client.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Put, url, new ChangePasswordRequest("Wrong-pass-1", next));
         await client.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Put, url, new ChangePasswordRequest(ApiFixture.Password, "weak"));
-        await client.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Put, url, new ChangePasswordRequest(ApiFixture.Password, next));
+        await client.ExpectAsync(HttpStatusCode.OK, HttpMethod.Put, url, new ChangePasswordRequest(ApiFixture.Password, next));
 
         await client.ExpectAsync(HttpStatusCode.Unauthorized, HttpMethod.Post, "/api/auth/login", new LoginRequest(email, ApiFixture.Password));
         await client.ExpectAsync(HttpStatusCode.OK, HttpMethod.Post, "/api/auth/login", new LoginRequest(email, next));
+    }
+
+    [Fact]
+    public async Task Changing_the_password_signs_out_every_other_device()
+    {
+        var here = await api.NewUserAsync();
+        var elsewhere = api.CreateClient();
+        elsewhere.DefaultRequestHeaders.Authorization = here.DefaultRequestHeaders.Authorization;
+        await here.SendAsync<UserAccount>(HttpMethod.Put, "/api/auth/me", new UpdateMeRequest("New Name"));
+        await elsewhere.ExpectAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/auth/me");
+
+        var auth = await here.SendAsync<AuthResponse>(HttpMethod.Put, "/api/auth/me/password", new ChangePasswordRequest(ApiFixture.Password, "Another-pass-4"));
+
+        await elsewhere.ExpectAsync(HttpStatusCode.Unauthorized, HttpMethod.Get, "/api/auth/me");
+        here.DefaultRequestHeaders.Authorization = new("Bearer", auth.Token);
+        Assert.Equal("New Name", (await here.ReadAsync<UserAccount>("/api/auth/me")).FullName);
     }
 
     [Fact]
