@@ -91,10 +91,10 @@ Add `-SecondOffer -MoreSamples` for 27 made-up applications in every status, wit
 dotnet test
 ```
 
-162 tests: 123 unit and 39 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
+178 tests: 123 unit and 55 integration. The integration tests create a database named `ApplyTrackTestDb` and drop it at
 the end. Set `APPLYTRACK_TEST_DB` to use another server; the database name must end in `TestDb`.
 
-For the client, in `client`: `npm run build` and `npm run lint`.
+For the client, in `client`: `npm test` (17 tests), `npm run build` and `npm run lint`.
 
 ## Put it on a server
 
