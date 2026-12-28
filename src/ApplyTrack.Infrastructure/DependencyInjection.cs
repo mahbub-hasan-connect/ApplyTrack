@@ -62,6 +62,7 @@ public static class DependencyInjection
 
         services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
         services.AddScoped<ICvVersionRepository, CvVersionRepository>();
+        services.AddScoped<ICvDocumentRepository, CvDocumentRepository>();
         services.AddScoped<IStarStoryRepository, StarStoryRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddSingleton<IExcelWriter, ExcelWriter>();

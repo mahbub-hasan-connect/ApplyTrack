@@ -115,6 +115,9 @@ public sealed class JobApplication : BaseEntity
     /// <summary>True when the application is closed (Rejected or Withdrawn).</summary>
     public bool IsClosed => Status is ApplicationStatus.Rejected or ApplicationStatus.Withdrawn;
 
+    /// <summary>The timeline row of the day it was sent; null when it was never sent.</summary>
+    public Guid? SentChangeId => ApplyRow?.Id;
+
     /// <summary>
     /// The timeline row where the application was first sent: the first one that is neither Saved nor
     /// Withdrawn. Null when it was never sent.
@@ -170,6 +173,9 @@ public sealed class JobApplication : BaseEntity
         application.AddRow(from: null, status, occurredOn, note: null);
         return application;
     }
+
+    /// <summary>Remembers which CV version its CV was copied from. Null when it was from none.</summary>
+    public void ChooseCvVersion(Guid? cvVersionId) => CvVersionId = cvVersionId;
 
     /// <summary>Changes the form fields and the apply date. The status never changes here.</summary>
     public void Update(ApplicationDetails details, DateOnly? appliedOn, DateOnly today)

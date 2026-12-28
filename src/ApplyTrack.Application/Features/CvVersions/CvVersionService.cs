@@ -7,17 +7,19 @@ namespace ApplyTrack.Application.Features.CvVersions;
 
 /// <summary>The user's named CV versions.</summary>
 /// <param name="cvVersions">Stored CV versions.</param>
-public sealed class CvVersionService(ICvVersionRepository cvVersions)
+/// <param name="documents">The CVs behind the names.</param>
+public sealed class CvVersionService(ICvVersionRepository cvVersions, ICvDocumentRepository documents)
 {
     /// <summary>All of the user's CV versions with their use counts: active ones first, then by name.</summary>
     public async Task<IReadOnlyList<CvVersionResponse>> ListAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var versions = await cvVersions.ListAsync(userId, cancellationToken);
         var uses = await cvVersions.CountUsesAsync(userId, cancellationToken);
+        var cvs = await documents.ListForVersionsAsync(userId, cancellationToken);
         return versions
             .OrderBy(v => v.IsArchived)
             .ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(v => CvVersionResponse.From(v, uses))
+            .Select(v => CvVersionResponse.From(v, uses, cvs.GetValueOrDefault(v.Id)))
             .ToList();
     }
 
@@ -74,6 +76,7 @@ public sealed class CvVersionService(ICvVersionRepository cvVersions)
 
         cvVersions.Remove(version);
         await cvVersions.SaveChangesAsync(cancellationToken);
+        await documents.DeleteUnusedFilesAsync(userId, cancellationToken);
     }
 
     private async Task<CvVersion> RequireAsync(Guid userId, Guid cvVersionId, CancellationToken cancellationToken) =>
@@ -92,6 +95,8 @@ public sealed class CvVersionService(ICvVersionRepository cvVersions)
     private async Task<CvVersionResponse> SaveAsync(CvVersion version, CancellationToken cancellationToken)
     {
         await cvVersions.SaveChangesAsync(cancellationToken);
-        return CvVersionResponse.From(version, await cvVersions.CountUsesAsync(version.UserId, cancellationToken));
+        var uses = await cvVersions.CountUsesAsync(version.UserId, cancellationToken);
+        var cvs = await documents.ListForVersionsAsync(version.UserId, cancellationToken);
+        return CvVersionResponse.From(version, uses, cvs.GetValueOrDefault(version.Id));
     }
 }

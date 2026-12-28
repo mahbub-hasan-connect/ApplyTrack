@@ -34,6 +34,7 @@ internal sealed class JobApplicationConfiguration : IEntityTypeConfiguration<Job
             .HasForeignKey(c => c.JobApplicationId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Ignore(a => a.Timeline);
+        builder.Ignore(a => a.SentChangeId);
 
         builder.HasMany<Interview>("_interviews")
             .WithOne()

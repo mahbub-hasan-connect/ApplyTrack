@@ -9,10 +9,12 @@ namespace ApplyTrack.Application.Features.Applications;
 /// <summary>Adding, editing, deleting and listing applications, and moving them between statuses.</summary>
 /// <param name="applications">Stored applications.</param>
 /// <param name="cvVersions">Stored CV versions, to check ownership and show names.</param>
+/// <param name="documents">The CVs of the applications and of the versions.</param>
 /// <param name="timeProvider">Source of the current time.</param>
 public sealed class ApplicationService(
     IJobApplicationRepository applications,
     ICvVersionRepository cvVersions,
+    ICvDocumentRepository documents,
     TimeProvider timeProvider)
 {
     private DateOnly Today => LocalTime.Today(timeProvider);
@@ -56,6 +58,7 @@ public sealed class ApplicationService(
         }
 
         applications.Add(application);
+        await CopyChosenCvAsync(application, cancellationToken);
         await applications.SaveChangesAsync(cancellationToken);
         return await RespondAsync(application, cancellationToken);
     }
@@ -75,7 +78,13 @@ public sealed class ApplicationService(
 
         await EnsureOwnCvVersionAsync(userId, request.CvVersionId, cancellationToken);
 
+        var isNewChoice = request.CvVersionId != application.CvVersionId;
         application.Update(request.ToDetails(), request.AppliedOn, Today);
+        if (isNewChoice)
+        {
+            await CopyChosenCvAsync(application, cancellationToken);
+        }
+
         await applications.SaveChangesAsync(cancellationToken);
         return await RespondAsync(application, cancellationToken);
     }
@@ -85,6 +94,7 @@ public sealed class ApplicationService(
     {
         applications.Remove(await RequireAsync(userId, applicationId, cancellationToken));
         await applications.SaveChangesAsync(cancellationToken);
+        await documents.DeleteUnusedFilesAsync(userId, cancellationToken);
     }
 
     /// <summary>Moves an application to another status.</summary>
@@ -135,11 +145,27 @@ public sealed class ApplicationService(
         }
     }
 
+    /// <summary>
+    /// Gives the application its own copy of the chosen CV version, so later changes to the version do not change what
+    /// was sent. A CV that the job already has is never replaced here.
+    /// </summary>
+    private async Task CopyChosenCvAsync(JobApplication application, CancellationToken cancellationToken)
+    {
+        if (application.CvVersionId is { } versionId
+            && await documents.FindForApplicationAsync(application.UserId, application.Id, cancellationToken) is null
+            && await documents.FindForVersionAsync(application.UserId, versionId, cancellationToken) is { } original)
+        {
+            var version = await cvVersions.FindAsync(application.UserId, versionId, cancellationToken);
+            documents.Add(original.Copy(version?.Name).For(application));
+        }
+    }
+
     private async Task<ApplicationResponse> RespondAsync(JobApplication application, CancellationToken cancellationToken)
     {
         var cvVersion = application.CvVersionId is { } id
             ? await cvVersions.FindAsync(application.UserId, id, cancellationToken)
             : null;
-        return ApplicationResponse.From(application, cvVersion?.Name);
+        var cv = await documents.SummaryForApplicationAsync(application, cancellationToken);
+        return ApplicationResponse.From(application, cvVersion?.Name, cv);
     }
 }

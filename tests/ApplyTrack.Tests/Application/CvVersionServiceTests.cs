@@ -11,7 +11,7 @@ public sealed class CvVersionServiceTests
     private readonly FakeCvVersionRepository _repository = new();
     private readonly CvVersionService _service;
 
-    public CvVersionServiceTests() => _service = new CvVersionService(_repository);
+    public CvVersionServiceTests() => _service = new CvVersionService(_repository, new FakeCvDocumentRepository());
 
     [Fact]
     public async Task Same_name_in_another_case_is_refused_but_another_user_can_use_it()

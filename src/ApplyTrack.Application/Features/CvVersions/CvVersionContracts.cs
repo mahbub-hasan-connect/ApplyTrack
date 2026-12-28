@@ -1,3 +1,4 @@
+using ApplyTrack.Application.Features.CvDocuments;
 using ApplyTrack.Domain.Entities;
 
 namespace ApplyTrack.Application.Features.CvVersions;
@@ -15,8 +16,9 @@ public sealed record SaveCvVersionRequest(string? Name, string? Note);
 /// <param name="Note">Optional note.</param>
 /// <param name="IsArchived">True when it is no longer offered for new applications.</param>
 /// <param name="UseCount">How many applications use it.</param>
-public sealed record CvVersionResponse(Guid Id, string Name, string? Note, bool IsArchived, int UseCount)
+/// <param name="Document">The CV itself. Null when only the name was saved.</param>
+public sealed record CvVersionResponse(Guid Id, string Name, string? Note, bool IsArchived, int UseCount, CvDocumentSummary? Document = null)
 {
-    internal static CvVersionResponse From(CvVersion version, IReadOnlyDictionary<Guid, int> uses) =>
-        new(version.Id, version.Name, version.Note, version.IsArchived, uses.GetValueOrDefault(version.Id));
+    internal static CvVersionResponse From(CvVersion version, IReadOnlyDictionary<Guid, int> uses, CvDocumentSummary? document) =>
+        new(version.Id, version.Name, version.Note, version.IsArchived, uses.GetValueOrDefault(version.Id), document);
 }

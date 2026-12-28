@@ -18,6 +18,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>All CV versions of all users.</summary>
     public DbSet<CvVersion> CvVersions => Set<CvVersion>();
 
+    /// <summary>The profiles ("My Profile") of all users.</summary>
+    public DbSet<CvProfile> CvProfiles => Set<CvProfile>();
+
+    /// <summary>The CVs of all versions and applications of all users.</summary>
+    public DbSet<CvDocument> CvDocuments => Set<CvDocument>();
+
+    /// <summary>The CV files of all users.</summary>
+    public DbSet<CvFile> CvFiles => Set<CvFile>();
+
     /// <summary>All interviews of all users.</summary>
     public DbSet<Interview> Interviews => Set<Interview>();
 

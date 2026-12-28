@@ -2,6 +2,7 @@ using ApplyTrack.Application.Features.Applications;
 using ApplyTrack.Application.Features.Auth;
 using ApplyTrack.Application.Features.Board;
 using ApplyTrack.Application.Features.Calendar;
+using ApplyTrack.Application.Features.CvDocuments;
 using ApplyTrack.Application.Features.CvVersions;
 using ApplyTrack.Application.Features.Dashboard;
 using ApplyTrack.Application.Features.Export;
@@ -27,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<BoardService>();
         services.AddScoped<CalendarService>();
         services.AddScoped<CvVersionService>();
+        services.AddScoped<CvDocumentService>();
+        services.AddScoped<CvProfileService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<ExportService>();
         services.AddScoped<FollowUpService>();

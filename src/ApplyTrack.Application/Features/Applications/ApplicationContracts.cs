@@ -1,3 +1,4 @@
+using ApplyTrack.Application.Features.CvDocuments;
 using ApplyTrack.Application.Features.FollowUps;
 using ApplyTrack.Application.Features.Interviews;
 using ApplyTrack.Application.Features.Offers;
@@ -210,6 +211,9 @@ public sealed record ApplicationResponse : ApplicationFields
     /// <summary>Name of the CV version that was sent.</summary>
     public string? CvVersionName { get; init; }
 
+    /// <summary>The CV made or uploaded for this job only.</summary>
+    public CvDocumentSummary? Cv { get; init; }
+
     /// <summary>When it was added (UTC).</summary>
     public required DateTime CreatedAtUtc { get; init; }
 
@@ -228,7 +232,7 @@ public sealed record ApplicationResponse : ApplicationFields
     /// <summary>The offer, when there is one.</summary>
     public OfferResponse? Offer { get; init; }
 
-    internal static ApplicationResponse From(JobApplication application, string? cvVersionName) => new()
+    internal static ApplicationResponse From(JobApplication application, string? cvVersionName, CvDocumentSummary? cv) => new()
     {
         Id = application.Id,
         Company = application.Company,
@@ -247,6 +251,7 @@ public sealed record ApplicationResponse : ApplicationFields
         DeadlineOn = application.DeadlineOn,
         CvVersionId = application.CvVersionId,
         CvVersionName = cvVersionName,
+        Cv = cv,
         Notes = application.Notes,
         RecruiterName = application.RecruiterName,
         RecruiterEmail = application.RecruiterEmail,
